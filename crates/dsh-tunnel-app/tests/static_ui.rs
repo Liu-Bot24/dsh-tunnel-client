@@ -115,3 +115,15 @@ fn icons_and_bundled_resources() {
     assert!(read("ui/index.html").contains(dsh_tunnel_core::launch::DEFAULT));
     assert!(!dsh_tunnel_core::plugin::PACKAGE.is_empty());
 }
+
+#[test]
+fn windows_minimize_controls_the_webview_not_the_taskbar_window() {
+    let main = read("crates/dsh-tunnel-app/src/main.rs");
+    let (_, rest) = main.split_once("fn sync_webview_visibility(").unwrap();
+    let (handler, _) = rest.split_once("\n}").unwrap();
+    assert!(handler.contains("window.is_minimized()"));
+    assert!(handler.contains("webview.hide()") && handler.contains("webview.show()"));
+    assert!(!handler.contains("window.hide()"));
+    assert!(main.contains("WindowEvent::Resized("));
+    assert!(main.contains("w.unminimize()"));
+}

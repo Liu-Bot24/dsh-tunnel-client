@@ -27,6 +27,31 @@ fn show(app: &AppHandle) {
         let _ = w.set_focus();
     }
 }
+// WM_SIZE also fires for minimization and restoration. Query IsIconic through
+// Tauri rather than treating a focus loss or a particular size as minimized.
+// Only hide the child WebView: hiding the top-level window loses its taskbar entry.
+#[cfg(windows)]
+fn sync_webview_visibility(app: &AppHandle, hidden: &AtomicBool) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let Ok(minimized) = window.is_minimized() else {
+        return;
+    };
+    if hidden.swap(minimized, Ordering::Relaxed) == minimized {
+        return;
+    }
+    let webview: &tauri::Webview = window.as_ref();
+    let result = if minimized {
+        webview.hide()
+    } else {
+        webview.show()
+    };
+    if result.is_err() {
+        hidden.store(!minimized, Ordering::Relaxed);
+    }
+}
+
 fn quit(app: &AppHandle) {
     if CLOSING.swap(true, Ordering::SeqCst) {
         return;
@@ -97,7 +122,13 @@ fn setup(app: &mut tauri::App) -> std::result::Result<(), Box<dyn std::error::Er
     let main = window.build()?;
     main.on_window_event({
         let app = handle.clone();
+        #[cfg(windows)]
+        let webview_hidden = AtomicBool::new(false);
         move |e| {
+            #[cfg(windows)]
+            if matches!(e, WindowEvent::Resized(_) | WindowEvent::Focused(_)) {
+                sync_webview_visibility(&app, &webview_hidden);
+            }
             if let WindowEvent::CloseRequested { api, .. } = e {
                 api.prevent_close();
                 if let Some(w) = app.get_webview_window("main") {
