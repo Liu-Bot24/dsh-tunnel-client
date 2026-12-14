@@ -157,3 +157,38 @@ test('Safari 15 retains paint, keyboard focus and dialog controls', () => {
   assert.match(fallback, /Escape/)
   assert.match(fallback, /shiftKey/)
 })
+
+test('WebView2 samples the original CSS easing at exact quarter cycles without a frame loop', () => {
+  const script = fs.readFileSync(path.join(projectRoot, 'ui/whale-motion.js'), 'utf8')
+  const run = chrome => {
+    let listener
+    const element = {
+      addEventListener(name, cb) { assert.equal(name, 'animationstart'); listener = cb },
+    }
+    const context = { window: { chrome }, document: { querySelector: () => element } }
+    require('node:vm').runInNewContext(script, context)
+    return listener
+  }
+  assert.equal(run(undefined), undefined)
+  const start = run({webview:{}})
+  for (const [name, duration] of [['whale-drift', 14000], ['whale-bubbles', 10000]]) {
+    let timing
+    const effect = {
+      getComputedTiming: () => ({ duration }),
+      updateTiming(update) { timing = update },
+    }
+    const target = { getAnimations: () => [{ animationName: name, effect }] }
+    start({ target, animationName: 'unrelated' })
+    assert.equal(timing, undefined)
+    start({ target, animationName: name })
+    assert.deepEqual(Object.keys(timing).sort(), ['easing', 'iterationStart'])
+    const samples = Number(timing.easing.match(/^steps\((\d+), end\)$/)[1])
+    const sample = t => Math.floor((t + timing.iterationStart) * samples) / samples
+    for (const t of [0, .25, .5, .75, 1]) assert.equal(sample(t), t)
+    // Maximum speed of the fastest point on the bubble curve, <12 CSS px/s.
+    for (let ms = 0; ms <= duration; ms += 7) {
+      assert.ok(Math.abs(sample(ms / duration) * duration - ms) * .012 <= .75 + 1e-9)
+    }
+    start({ target: { getAnimations: () => [] }, animationName: name })
+  }
+})
