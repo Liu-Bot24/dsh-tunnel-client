@@ -334,7 +334,12 @@ button:focus-visible, input:focus-visible, .theme-option:focus-within {
 .theme-decoration { position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; }
 .whale-decoration, .compass-decoration, .signal-circle, .signal-square { display: none; position: absolute; }
 .whale-decoration { overflow: visible; fill: var(--accent-color); }
-.whale-figure, .whale-bubbles { transform-box: fill-box; transform-origin: center; }
+/* The first SVG sets the original intrinsic height. Move its HTML container
+   and the matching bubble layer so both SVGs can stay rasterized. */
+.whale-decoration svg { display: block; width: 100%; overflow: visible; }
+/* The fill bounds are centered at (274, 236) in viewBox="-18 0 548 472". */
+.whale-figure { transform-origin: calc(29200% / 548) 50%; }
+.whale-bubbles { position: absolute; inset: 0; }
 .whale-decoration circle { fill: none; stroke: var(--accent-color); stroke-width: 6; }
 .detail-heading {
   position: relative;
@@ -590,8 +595,8 @@ input:focus { border-color: var(--accent-color); box-shadow: 0 0 0 3px rgba(128,
 /* 深海鲸歌 */
 html[data-theme="whale-song"] .detail-pane { background: radial-gradient(circle at 88% 12%, rgba(48, 148, 166, .19), transparent 36%), var(--detail-bg); }
 html[data-theme="whale-song"] .whale-decoration { display: block; right: 16px; bottom: 42px; width: min(448px, calc(100% - 48px)); opacity: .09; transform: rotate(-2deg); }
-html[data-theme="whale-song"] .whale-figure { animation: whale-drift 14s ease-in-out infinite; }
-html[data-theme="whale-song"] .whale-bubbles { animation: whale-bubbles 10s ease-in-out infinite; }
+html[data-theme="whale-song"] .whale-figure { animation: whale-drift 14s ease-in-out infinite; will-change: transform; }
+html[data-theme="whale-song"] .whale-bubbles { animation: whale-bubbles 10s ease-in-out infinite; will-change: transform, opacity; }
 
 /* 航海图纸 */
 html[data-theme="nautical-chart"] body { background-color: var(--app-bg); }
@@ -653,18 +658,20 @@ html[data-theme="soft-porcelain"] .endpoint-sidebar::after {
 }
 html[data-theme="soft-porcelain"] .detail-group { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
+/* SVG translations were in user units. Normalize to the two HTML layer
+   dimensions so the same distance scales with the rendered viewBox. */
 @keyframes whale-drift {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(-12px, -12px, 0) rotate(-.8deg); }
+  50% { transform: translate3d(calc(-1200% / 548), calc(-1200% / 472), 0) rotate(-.8deg); }
 }
 
 @keyframes whale-bubbles {
-  0%, 100% { opacity: .18; transform: translate3d(0, 14px, 0); }
-  50% { opacity: .88; transform: translate3d(-4px, -28px, 0); }
+  0%, 100% { opacity: .18; transform: translate3d(0, calc(1400% / 472), 0); }
+  50% { opacity: .88; transform: translate3d(calc(-400% / 548), calc(-2800% / 472), 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .whale-figure, .whale-bubbles { animation: none !important; }
+  .whale-figure, .whale-bubbles { animation: none !important; will-change: auto !important; }
 }
 
 @media (max-width: 820px) {

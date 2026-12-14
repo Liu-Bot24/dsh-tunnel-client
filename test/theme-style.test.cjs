@@ -95,11 +95,30 @@ test('localized READMEs include optimized JPEG screenshots for every theme', () 
   assert.doesNotMatch(readme, /docs\/images\/themes\/[^\s"')]+\.png/)
 })
 
-test('whale animation remains enabled with an accessibility fallback', () => {
-  assert.match(css, /whale-figure \{ animation: whale-drift/)
-  assert.match(css, /@keyframes whale-drift/)
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(css, /\.whale-figure, \.whale-bubbles \{ animation: none !important; \}/)
+test('whale animation moves two HTML layers without repainting SVG groups', () => {
+  const html = fs.readFileSync(path.join(projectRoot, 'ui/index.html'), 'utf8')
+  const decoration = html.slice(html.indexOf('class="whale-decoration"'), html.indexOf('class="compass-decoration"'))
+  for (const layer of ['figure', 'bubbles']) {
+    assert.match(decoration, new RegExp('<div class="whale-' + layer + '">\\s*<svg viewBox="-18 0 548 472">'))
+  }
+  assert.doesNotMatch(decoration, /<g\b/)
+  assert.match(css, /\.whale-figure \{ animation: whale-drift 14s ease-in-out infinite; will-change: transform;/)
+  assert.match(css, /\.whale-bubbles \{ animation: whale-bubbles 10s ease-in-out infinite; will-change: transform, opacity;/)
+  assert.match(css, /whale-song"\] \.whale-decoration \{[^}]*opacity: \.09; transform: rotate\(-2deg\)/)
+  assert.match(css, /soft-porcelain"\] \.whale-decoration \{[^}]*opacity: \.055; transform: rotate\(6deg\)/)
+  assert.doesNotMatch(css, /soft-porcelain[^{}]*\{[^}]*animation:/)
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.whale-figure, \.whale-bubbles \{ animation: none !important; will-change: auto !important;/)
+})
+
+test('whale pivot and keyframes match the original viewBox coordinates', () => {
+  // Original use bounds have center (274,236), with min-x -18.
+  assert.match(css, /\.whale-figure \{ transform-origin: calc\(29200% \/ 548\) 50%;/)
+  const drift = css.match(/@keyframes whale-drift \{([\s\S]*?)\n\}/)[1]
+  const bubbles = css.match(/@keyframes whale-bubbles \{([\s\S]*?)\n\}/)[1]
+  assert.match(drift, /0%, 100% \{ transform: translate3d\(0, 0, 0\) rotate\(0deg\)/)
+  assert.ok(drift.includes('50% { transform: translate3d(calc(-1200% / 548), calc(-1200% / 472), 0) rotate(-.8deg)'))
+  assert.ok(bubbles.includes('0%, 100% { opacity: .18; transform: translate3d(0, calc(1400% / 472), 0)'))
+  assert.ok(bubbles.includes('50% { opacity: .88; transform: translate3d(calc(-400% / 548), calc(-2800% / 472), 0)'))
 })
 
 test('macOS package creates and verifies a drag-to-Applications DMG', () => {
