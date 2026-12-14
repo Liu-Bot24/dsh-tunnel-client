@@ -29,14 +29,18 @@ async fn terminate(
     grace: Duration,
     mut signal: impl FnMut(Option<Signal>) -> nix::Result<()>,
 ) -> io::Result<()> {
+    let mut denied = false;
     for action in [Signal::SIGTERM, Signal::SIGKILL] {
         let deadline = Instant::now() + grace;
         let mut next = Some(action);
         loop {
             match signal(next.take()) {
                 Err(Errno::ESRCH) => return Ok(()),
+                // macOS also answers EPERM while the group holds only exited, not yet
+                // reaped processes, so EPERM is a failure only if it outlasts the grace.
+                Err(Errno::EPERM) => denied = true,
                 Err(e) => return Err(e.into()),
-                Ok(()) => (),
+                Ok(()) => denied = false,
             }
             if Instant::now() >= deadline {
                 break;
@@ -44,7 +48,11 @@ async fn terminate(
             sleep(Duration::from_millis(25)).await;
         }
     }
-    Err(io::ErrorKind::TimedOut.into())
+    Err(if denied {
+        Errno::EPERM.into()
+    } else {
+        io::ErrorKind::TimedOut.into()
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -67,14 +75,42 @@ mod tests {
         assert_eq!(signals, [Signal::SIGTERM, Signal::SIGKILL])
     }
     #[tokio::test]
+    async fn unreaped_zombie_group_is_not_reported_as_denied() {
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "sleep 30"]);
+        Group::prepare(&mut cmd);
+        let mut child = cmd.spawn().unwrap();
+        let group = Group::attach(&child).unwrap();
+        killpg(group.0, Signal::SIGTERM).unwrap();
+        // The leader has exited but is not reaped yet; macOS reports EPERM for such a group.
+        sleep(Duration::from_millis(300)).await;
+        let reap = tokio::spawn(async move {
+            sleep(Duration::from_millis(200)).await;
+            child.wait().await
+        });
+        group.stop(Duration::from_secs(2)).await.unwrap();
+        reap.await.unwrap().unwrap();
+    }
+    #[tokio::test]
     async fn gone_and_denied() {
         for e in [Errno::ESRCH, Errno::EPERM] {
+            let mut signals = vec![];
             let result = terminate(Duration::ZERO, |s| {
-                assert_eq!(s, Some(Signal::SIGTERM));
+                signals.extend(s);
                 Err(e)
             })
             .await;
-            assert_eq!(result.is_ok(), e == Errno::ESRCH)
+            if e == Errno::ESRCH {
+                assert!(result.is_ok());
+                assert_eq!(signals, [Signal::SIGTERM]);
+            } else {
+                // A denial that persists through both phases is never reported as success.
+                assert_eq!(
+                    result.unwrap_err().raw_os_error(),
+                    Some(Errno::EPERM as i32)
+                );
+                assert_eq!(signals, [Signal::SIGTERM, Signal::SIGKILL]);
+            }
         }
     }
 }
