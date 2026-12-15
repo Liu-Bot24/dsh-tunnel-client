@@ -14,7 +14,7 @@ macro_rules! messages {
  Self::Assigned(p)=>format!("本地端口 {p} 已分配给其他主机"),
  $(Self::$id=>$text.into()),+
  }}
- #[cfg(test)] fn all()->Vec<Self>{vec![Self::Occupied(1),Self::Taken(2),Self::Assigned(3),$(Self::$id),+]}
+ #[cfg(test)] pub(crate) fn all()->Vec<Self>{vec![Self::Occupied(1),Self::Taken(2),Self::Assigned(3),$(Self::$id),+]}
  }
  };
 }

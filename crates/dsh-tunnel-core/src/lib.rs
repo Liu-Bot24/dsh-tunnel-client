@@ -16,3 +16,5 @@ pub use error::{Error, Result};
 
 #[cfg(test)]
 mod bug_properties_internal;
+#[cfg(test)]
+mod invariants_internal;

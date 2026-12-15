@@ -59,7 +59,7 @@ fn installed(dir: &Path) -> Option<String> {
     }
     Some(m["version"].as_str()?.to_string())
 }
-fn relative(path: &[u8]) -> Result<PathBuf> {
+pub(crate) fn relative(path: &[u8]) -> Result<PathBuf> {
     let s = std::str::from_utf8(path).map_err(|_| Error::Archive)?;
     let s = s
         .strip_prefix("package/")
