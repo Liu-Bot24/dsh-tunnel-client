@@ -175,7 +175,7 @@ pub struct Manager {
     store: Handoff,
     emit: Emit,
     #[cfg(test)]
-    fail_stop: std::sync::atomic::AtomicBool,
+    pub(crate) fail_stop: std::sync::atomic::AtomicBool,
 }
 impl Manager {
     pub fn new(local: Endpoint, ssh: Ssh, store: Handoff, emit: Emit) -> Arc<Self> {
@@ -445,13 +445,9 @@ impl Manager {
             let removed = self.store.remove(port);
             if reason.is_none()
                 && (removed.is_err()
-                    || timeout(Duration::from_secs(5), async {
-                        while http::probe(port).await != Probe::Free {
-                            sleep(Duration::from_millis(100)).await
-                        }
-                    })
-                    .await
-                    .is_err())
+                    || wait_for_release(port, Duration::from_secs(5))
+                        .await
+                        .is_err())
             {
                 reason = Some(Error::Stop)
             }
@@ -538,6 +534,15 @@ impl Manager {
         Ok(result)
     }
 }
+async fn wait_for_release(port: u16, limit: Duration) -> Result<()> {
+    timeout(limit, async {
+        while http::probe(port).await != Probe::Free {
+            sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .map_err(|_| Error::Stop)
+}
 async fn stdout_task(mut stream: impl AsyncRead + Unpin, r: Arc<Record>, store: Handoff) {
     let mut buf = [0; 4096];
     let mut line = vec![];
@@ -582,6 +587,7 @@ pub fn startup_error(bytes: &[u8]) -> Error {
     if s.contains("未找到 npx")
         || s.contains("npx: not found")
         || s.contains("npx: command not found")
+        || (s.contains("npx") && s.contains("not recognized"))
     {
         return Error::Npx;
     }

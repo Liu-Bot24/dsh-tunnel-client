@@ -86,6 +86,14 @@ fn setup(app: &mut tauri::App) -> std::result::Result<(), Box<dyn std::error::Er
     if let Some(p) = profile {
         window = window.data_directory(p)
     }
+    // Tauri runs setup after Builder::build. Handle WebView2 creation errors
+    // here, before the event loop converts a failed setup hook into a panic.
+    #[cfg(windows)]
+    let main = window.build().unwrap_or_else(|_| {
+        startup_failed();
+        std::process::exit(1)
+    });
+    #[cfg(not(windows))]
     let main = window.build()?;
     main.on_window_event({
         let app = handle.clone();

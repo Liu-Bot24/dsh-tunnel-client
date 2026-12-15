@@ -91,6 +91,13 @@ async fn fallback_cancel_accept_persist_and_owned_cleanup() {
         svc.plugin(Action::Uninstall).await.err(),
         Some(Error::UninstallBusy)
     );
+    svc.manager.fail_stop.store(true, Ordering::SeqCst);
+    assert_eq!(svc.quit().await, Err(Error::Stop));
+    assert!(svc.manager.local().owned);
+    assert_eq!(
+        svc.plugin(Action::Install).await.err(),
+        Some(Error::InstallBusy)
+    );
     svc.quit().await.unwrap();
     assert!(http::available(port));
     assert!(!http::available(p));

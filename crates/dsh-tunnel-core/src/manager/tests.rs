@@ -11,12 +11,15 @@ use tempfile::TempDir;
 fn worker() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/worker.cjs")
 }
+// An external process binds after spawn. Keep each test's candidate unique
+// and outside the OS ephemeral range used by concurrent HTTP clients.
 fn port() -> u16 {
-    TcpListener::bind(("127.0.0.1", 0))
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    use std::sync::atomic::AtomicU16;
+    static NEXT: AtomicU16 = AtomicU16::new(36500);
+    (0..1000)
+        .map(|_| NEXT.fetch_add(1, Ordering::Relaxed))
+        .find(|p| http::available(*p))
+        .expect("free fixture port")
 }
 struct Setup {
     dir: TempDir,
@@ -276,7 +279,7 @@ async fn ssh_claim_coalescing_guard_and_pending_stop() {
 }
 #[tokio::test]
 async fn port_claim_released_and_retried() {
-    let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let l = TcpListener::bind(("127.0.0.1", port())).unwrap();
     let mut f = Setup::new("legacy");
     f.e.remote_port = l.local_addr().unwrap().port();
     assert_eq!(f.tunnel().await.err(), Some(Error::Taken(f.e.port())));
@@ -323,4 +326,31 @@ async fn readiness_timeout_forces_uncooperative_ssh() {
     assert_eq!(f.tunnel().await.err(), Some(Error::NoResponse));
     assert!(!f.m.active("test"));
     assert!(http::available(f.e.port()))
+}
+
+#[tokio::test]
+async fn failure_after_wrapper_exit_keeps_group_for_retry() {
+    let f = Setup::new("unused");
+    f.m.fail_stop.store(true, Ordering::SeqCst);
+    f.start("crash").await.unwrap();
+    until(|| f.m.local().state == "error").await;
+    assert!(f.m.local().owned);
+    assert_eq!(f.m.local().error, Some(Error::Stop.text()));
+    f.m.stop(LOCAL).await.unwrap();
+    assert_dead(&f.dir.path().join("child.pid"));
+    assert!(http::available(f.e.port()));
+}
+#[tokio::test]
+async fn external_listener_must_release_before_reporting_stopped() {
+    let f = Setup::new("unused");
+    f.start("legacy").await.unwrap();
+    assert_eq!(
+        wait_for_release(f.e.port(), Duration::from_millis(250)).await,
+        Err(Error::Stop)
+    );
+    f.m.stop(LOCAL).await.unwrap();
+    assert_eq!(
+        wait_for_release(f.e.port(), Duration::from_millis(250)).await,
+        Ok(())
+    );
 }

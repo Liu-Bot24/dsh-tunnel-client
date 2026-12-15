@@ -4,12 +4,25 @@ use objc2_app_kit::NSImage;
 use objc2_foundation::NSError;
 use objc2_web_kit::WKWebView;
 use std::{path::PathBuf, time::Duration};
-use tauri::WebviewWindow;
+use tauri::{Manager, WebviewWindow};
 
 pub fn schedule(window: &WebviewWindow) {
     let Some(root) = std::env::var_os("DSH_TUNNEL_DATA_DIR") else {
         return;
     };
+    if std::env::var_os("DSH_TUNNEL_VERIFY_TRAY").is_some() {
+        let app = window.app_handle().clone();
+        let report = PathBuf::from(&root).join("tray.txt");
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(4)).await;
+            if let Some(tray) = app.tray_by_id("main-tray")
+                && let Ok(Some(rect)) = tray.rect()
+            {
+                let _ = std::fs::write(report, format!("{rect:?}"));
+                let _ = tray.show_menu();
+            }
+        });
+    }
     if std::env::var_os("DSH_TUNNEL_SNAPSHOT").is_none() {
         return;
     }
