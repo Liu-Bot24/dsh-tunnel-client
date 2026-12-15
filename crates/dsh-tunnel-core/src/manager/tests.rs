@@ -279,14 +279,21 @@ async fn ssh_claim_coalescing_guard_and_pending_stop() {
 }
 #[tokio::test]
 async fn port_claim_released_and_retried() {
-    let l = TcpListener::bind(("127.0.0.1", port())).unwrap();
-    let mut f = Setup::new("legacy");
-    f.e.remote_port = l.local_addr().unwrap().port();
+    let f = Setup::new("legacy");
+    let l = TcpListener::bind(("127.0.0.1", f.e.port())).unwrap();
     assert_eq!(f.tunnel().await.err(), Some(Error::Taken(f.e.port())));
     assert!(!f.m.active("test"));
     drop(l);
-    until(|| http::available(f.e.port())).await;
-    f.tunnel().await.unwrap();
+    // Wait for a refused connection without racing the manager with another
+    // bind. Retry the *same* endpoint once, and require a live SSH listener.
+    wait_for_release(f.e.port(), Duration::from_secs(5))
+        .await
+        .unwrap();
+    let Event::Tunnel(view) = f.tunnel().await.unwrap() else {
+        panic!()
+    };
+    assert_eq!(view.state, "connected");
+    assert!(view.pid.is_some());
     f.m.shutdown().await.unwrap()
 }
 #[tokio::test]
@@ -325,7 +332,7 @@ async fn readiness_timeout_forces_uncooperative_ssh() {
     let f = Setup::new("unready");
     assert_eq!(f.tunnel().await.err(), Some(Error::NoResponse));
     assert!(!f.m.active("test"));
-    assert!(http::available(f.e.port()))
+    until(|| http::available(f.e.port())).await;
 }
 
 #[tokio::test]
