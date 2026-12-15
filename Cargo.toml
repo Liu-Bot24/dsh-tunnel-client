@@ -9,8 +9,9 @@ license = "MIT"
 
 [profile.release]
 strip = true
-lto = "thin"
-codegen-units = 8
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
 
 [profile.release.build-override]
 strip = false
