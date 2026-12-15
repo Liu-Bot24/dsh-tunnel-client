@@ -4,7 +4,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/github/v/release/Liu-Bot24/dsh-tunnel-client?label=version&color=68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
+![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/badge/version-1.0.0-68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
 
 A desktop utility for launching DeepSeek Harness (DSH) locally and securely connecting to remote DSH instances through the system OpenSSH client.
 
@@ -44,10 +44,12 @@ DSH Tunnel can launch a local DSH instance, create local SSH tunnels to remote D
 
 ## Supported Platforms
 
-- macOS on Apple Silicon
+- Apple Silicon Mac running macOS 12.0 or later
 - Windows x64
 
 ## Installation
+
+Quit the old app from the menu bar or system tray before upgrading. Version 1.0.0 reuses your hosts, theme, launch command and application SSH key. The Windows installer attempts to remove the previous per-user installation while keeping your data. When using the portable edition, quit the old app yourself.
 
 ### macOS
 
@@ -69,9 +71,13 @@ shasum -a 256 -c DSH.Tunnel-<version>-macos-arm64.dmg.sha256
 2. Alternatively, download `DSH-Tunnel-Portable-<version>-x64.exe` and run it without installation.
 3. Launch DSH Tunnel from the Start menu, desktop shortcut, or portable executable.
 
+The portable edition extracts its launch tools to `%LOCALAPPDATA%\DSH Tunnel\runtime` on first launch. WebView2 also stores runtime data in `%LOCALAPPDATA%\app.dshtunnel.client`.
+
 The current Windows package is not signed with a trusted code-signing certificate, so Windows may display an **Unknown publisher** warning.
 
 ## Remote Artifact Preview Plugin
+
+Client 1.0.0 includes plugin 0.1.13. If Settings reports an incomplete plugin configuration after you move or upgrade the app, stop local DSH and choose **Reinstall**. The package is kept in `~/.dsh-tunnel/packages/`.
 
 DSH Artifact Preview is a companion plugin for DSH Tunnel, not a standalone application. DSH Tunnel creates the SSH tunnel and marks the remote WebUI, while the plugin runs on the device that actually hosts DSH and safely reads generated HTML, HTM, SVG, PNG, JPG, JPEG, WebP, GIF, and AVIF artifacts. Clicking a file in the remote session's Produced row, or the same artifact name when DSH recognizes it in the closing response, opens the preview in the browser on the device you are currently using.
 
@@ -110,12 +116,13 @@ The plugin source is maintained with the main project under [`plugins/artifact-p
 
 ## Requirements
 
+- Windows requires the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Setup downloads it if missing. Install it before running the portable edition.
 - A working OpenSSH client installed on the system
 - Node.js with `npx` for the default launch command; a custom command must be runnable on the current device
 - SSH enabled on remote hosts, with either an existing key or the account password available for first-time pairing
 - The remote DSH WebUI reachable from its own host at `127.0.0.1:<port>`
 
-On first connection, DSH Tunnel displays the target device's SSH host-key fingerprint. Verify it through a trusted channel; after confirmation, you can enter the target account's login password once so the client can generate a dedicated key and install its public key. DSH Tunnel does not disable or bypass host-key verification.
+On first connection, DSH Tunnel displays the target device's SSH host-key fingerprint. Verify it through a trusted channel; after confirmation, you can enter the target account's login password once so the client can generate a dedicated key and install its public key. DSH Tunnel checks that it can log in with the new key. For Windows administrator accounts, check the server’s `administrators_authorized_keys` configuration if verification fails. If a jump host prevents a direct scan, the app tries system SSH with strict host-key checks.
 
 ## Launching Local DSH
 
@@ -177,10 +184,13 @@ If the host configuration is corrupted, the client backs up the original file be
 
 ## Running from Source
 
-Node.js 22 or later is required.
+Install Node.js 22.19 or later, npm, stable Rust and Tauri CLI 2. On macOS, install the Xcode Command Line Tools. Windows requires the MSVC Rust toolchain, the Desktop development with C++ workload in Visual Studio Build Tools, and WebView2.
+
+Run these commands at the repository root. Skip the first line if Tauri CLI 2 is already installed.
 
 ```bash
-npm install
+cargo install tauri-cli --locked --version "^2"
+npm ci
 npm start
 ```
 
@@ -193,7 +203,7 @@ npm run check
 
 ## Building Installers
 
-Build on the corresponding operating system:
+After installing the dependencies, run the first command on Apple Silicon macOS or the second on Windows x64.
 
 ```bash
 npm run package:mac

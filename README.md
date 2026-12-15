@@ -4,7 +4,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/github/v/release/Liu-Bot24/dsh-tunnel-client?label=version&color=68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
+![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/badge/version-1.0.0-68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
 
 用于启动本机 DeepSeek Harness（DSH），并通过系统 OpenSSH 安全连接远程 DSH 的桌面工具。
 
@@ -44,10 +44,12 @@ DSH Tunnel 可以启动本机 DSH，也可以为远程 DSH 建立本地 SSH 隧�
 
 ## 支持平台
 
-- macOS Apple Silicon
+- Apple Silicon Mac，macOS 12.0 或更新版本
 - Windows x64
 
 ## 安装
+
+升级前请从菜单栏或系统托盘退出旧版。1.0.0 沿用原来的主机列表、主题、启动命令和应用专用 SSH 密钥。Windows 安装程序会尝试移除当前用户安装的旧版并保留用户数据。使用便携版时请自行退出旧版。
 
 ### macOS
 
@@ -69,9 +71,13 @@ shasum -a 256 -c DSH.Tunnel-<版本>-macos-arm64.dmg.sha256
 2. 也可以下载 `DSH-Tunnel-Portable-<版本>-x64.exe`，无需安装即可运行。
 3. 从开始菜单、桌面快捷方式或便携版文件打开 DSH Tunnel。
 
+便携版首次启动会将启动工具解压至 `%LOCALAPPDATA%\DSH Tunnel\runtime`。WebView2 还会使用 `%LOCALAPPDATA%\app.dshtunnel.client` 保存运行数据。
+
 当前 Windows 安装包尚未使用受信任的代码签名证书，系统可能显示“未知发布者”提示。
 
 ## 远程产物预览插件
+
+客户端 1.0.0 随附插件 0.1.13。若移动或升级应用后显示“插件配置不完整”，请先停止本机 DSH，再到设置中点击“重新安装”。插件包将保存在 `~/.dsh-tunnel/packages/`。
 
 DSH Artifact Preview 是 DSH Tunnel 的配套插件，不是独立应用。DSH Tunnel 负责建立 SSH 隧道并标记远程 WebUI，插件安装在实际运行 DSH 的设备上，负责安全读取会话生成的 HTML、HTM、SVG、PNG、JPG、JPEG、WebP、GIF 和 AVIF 产物。点击远程会话底部的“产物”文件名，或收尾回复中由 DSH 识别出的同一产物文件名，都会在当前操作设备的浏览器中打开预览。
 
@@ -110,12 +116,13 @@ dsh plugin --profile web remove dsh-plugin-artifact-preview
 
 ## 使用要求
 
+- Windows 需要 [Microsoft Edge WebView2 Evergreen 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。安装程序在缺少运行时时会联网安装。便携版用户请先安装运行时
 - 系统中存在可用的 OpenSSH 客户端
 - 如需使用默认启动命令，系统需安装 Node.js 并提供 `npx`；使用自定义命令时，该命令必须在当前设备上可运行
 - 远程主机已启用 SSH，并允许使用现有密钥登录，或在首次配对时使用该账户的登录密码
 - 远程 DSH 可从该主机自身的 `127.0.0.1:<端口>` 访问
 
-首次连接时，DSH Tunnel 会显示目标设备的 SSH 主机指纹。请通过可信方式核对该指纹；确认后可以输入目标设备账户的登录密码，客户端将生成应用专用密钥并安装其公钥。DSH Tunnel 不会关闭或绕过主机密钥校验。
+首次连接时，DSH Tunnel 会显示目标设备的 SSH 主机指纹。请通过可信方式核对该指纹；确认后可以输入目标设备账户的登录密码，客户端将生成应用专用密钥并安装其公钥。公钥写入后，客户端会验证能否用该密钥登录。若 Windows 管理员账户验证失败，请检查服务器的 `administrators_authorized_keys` 配置。仅能通过跳板机连接时，客户端会尝试系统 SSH。主机密钥仍会严格校验。
 
 ## 启动本机 DSH
 
@@ -180,10 +187,13 @@ DSH Tunnel 不保存：
 
 ## 从源码运行
 
-需要 Node.js 22 或更新版本。
+准备 Node.js 22.19 或更新版本、npm、稳定版 Rust 和 Tauri CLI 2。macOS 需要 Xcode 命令行工具。Windows 需要 MSVC Rust 工具链、Visual Studio Build Tools 的“使用 C++ 的桌面开发”组件和 WebView2。
+
+在仓库根目录运行以下命令。已安装 Tauri CLI 2 时可跳过第一行。
 
 ```bash
-npm install
+cargo install tauri-cli --locked --version "^2"
+npm ci
 npm start
 ```
 
@@ -196,7 +206,7 @@ npm run check
 
 ## 构建安装包
 
-请在对应操作系统上构建：
+在 Apple Silicon Mac 上运行第一条命令，在 Windows x64 上运行第二条命令。两端均需先完成依赖安装。
 
 ```bash
 npm run package:mac
