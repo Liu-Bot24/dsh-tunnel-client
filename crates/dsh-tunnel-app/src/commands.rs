@@ -57,6 +57,7 @@ pub async fn companion_plugin_status(svc: Service<'_>) -> Result<Status> {
 }
 #[tauri::command]
 pub async fn companion_plugin_install(svc: Service<'_>) -> Result<Status> {
+    super::resources::ready().await?;
     svc.plugin(Action::Install).await
 }
 #[tauri::command]
@@ -105,6 +106,7 @@ pub async fn endpoints_open(svc: Service<'_>, id: String) -> Result<String> {
 }
 #[tauri::command]
 pub async fn local_dsh_start(svc: Service<'_>) -> Result<Started> {
+    super::resources::ready().await?;
     svc.start_local().await
 }
 #[tauri::command]

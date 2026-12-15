@@ -129,6 +129,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
 async fn action(s: &AppService, id: &str) -> Result<()> {
     match id {
         "local-start" => {
+            super::resources::ready().await?;
             if !s.start_local().await?.cancelled {
                 s.access(LOCAL, false).await?;
             }

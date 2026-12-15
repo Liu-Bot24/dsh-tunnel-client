@@ -1030,6 +1030,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-web-kit",
  "serde_json",
+ "sha2",
  "tar",
  "tauri",
  "tauri-build",

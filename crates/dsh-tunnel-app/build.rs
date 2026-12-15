@@ -1,4 +1,8 @@
+#[cfg(feature = "portable")]
+mod runtime_archive;
 fn main() {
+    #[cfg(feature = "portable")]
+    runtime_archive::build().expect("assemble runtime resources");
     let commands = &[
         "endpoints_list",
         "endpoints_save",
