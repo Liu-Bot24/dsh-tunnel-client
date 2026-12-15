@@ -92,7 +92,10 @@ impl Store {
             f.sync_all()
         })
     }
-    fn initialize(&self, backup: impl FnOnce(&[u8]) -> io::Result<()>) -> (Vec<Endpoint>, Status) {
+    pub(crate) fn initialize(
+        &self,
+        backup: impl FnOnce(&[u8]) -> io::Result<()>,
+    ) -> (Vec<Endpoint>, Status) {
         use Status::*;
         let defaults = vec![Endpoint::local()];
         let (items, status) = match fs::read(&self.0) {

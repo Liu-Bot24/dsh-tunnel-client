@@ -46,10 +46,10 @@ pub struct Inspection {
     trusted: bool,
     requires_pairing: bool,
 }
-struct Target {
-    host: String,
-    user: String,
-    port: u16,
+pub(crate) struct Target {
+    pub(crate) host: String,
+    pub(crate) user: String,
+    pub(crate) port: u16,
 }
 impl Target {
     fn parse(s: &str) -> Result<Self> {
@@ -89,18 +89,18 @@ fn hashed(s: &str, host: &str) -> Option<bool> {
             .is_ok(),
     )
 }
-struct Key {
-    raw: Vec<u8>,
-    kind: String,
+pub(crate) struct Key {
+    pub(crate) raw: Vec<u8>,
+    pub(crate) kind: String,
 }
 impl Key {
-    fn fingerprint(&self) -> String {
+    pub(crate) fn fingerprint(&self) -> String {
         format!(
             "SHA256:{}",
             BASE64_STANDARD_NO_PAD.encode(Sha256::digest(&self.raw))
         )
     }
-    fn trusted(&self, contents: &str, host: &str) -> bool {
+    pub(crate) fn trusted(&self, contents: &str, host: &str) -> bool {
         let encoded = BASE64_STANDARD.encode(&self.raw);
         contents.lines().any(|line| {
             let mut fields = line.split_whitespace();
@@ -208,7 +208,7 @@ async fn connect(t: &Target, v: Verifier) -> Result<Session> {
             _ => Error::Pair,
         })
 }
-async fn scan(t: &Target) -> Result<Key> {
+pub(crate) async fn scan(t: &Target) -> Result<Key> {
     let slot = Arc::new(Mutex::new(None));
     let result = timeout(
         Duration::from_secs(10),

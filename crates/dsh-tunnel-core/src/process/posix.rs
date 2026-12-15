@@ -25,7 +25,7 @@ impl Group {
         terminate(grace, |s| killpg(self.0, s)).await
     }
 }
-async fn terminate(
+pub(crate) async fn terminate(
     grace: Duration,
     mut signal: impl FnMut(Option<Signal>) -> nix::Result<()>,
 ) -> io::Result<()> {

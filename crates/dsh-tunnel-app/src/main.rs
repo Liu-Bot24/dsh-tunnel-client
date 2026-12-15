@@ -27,6 +27,20 @@ fn show(app: &AppHandle) {
         let _ = w.set_focus();
     }
 }
+#[cfg(any(windows, test))]
+fn apply_visibility<E>(
+    minimized: bool,
+    hidden: &AtomicBool,
+    toggle: impl FnOnce(bool) -> std::result::Result<(), E>,
+) -> bool {
+    if hidden.swap(minimized, Ordering::Relaxed) == minimized {
+        return false;
+    }
+    if toggle(!minimized).is_err() {
+        hidden.store(!minimized, Ordering::Relaxed);
+    }
+    true
+}
 // WM_SIZE also fires for minimization and restoration. Query IsIconic through
 // Tauri rather than treating a focus loss or a particular size as minimized.
 // Only hide the child WebView: hiding the top-level window loses its taskbar entry.
@@ -38,18 +52,14 @@ fn sync_webview_visibility(app: &AppHandle, hidden: &AtomicBool) {
     let Ok(minimized) = window.is_minimized() else {
         return;
     };
-    if hidden.swap(minimized, Ordering::Relaxed) == minimized {
-        return;
-    }
     let webview: &tauri::Webview = window.as_ref();
-    let result = if minimized {
-        webview.hide()
-    } else {
-        webview.show()
-    };
-    if result.is_err() {
-        hidden.store(!minimized, Ordering::Relaxed);
-    }
+    apply_visibility(minimized, hidden, |visible| {
+        if visible {
+            webview.show()
+        } else {
+            webview.hide()
+        }
+    });
 }
 
 fn quit(app: &AppHandle) {
@@ -238,5 +248,98 @@ fn trusted_main_document_only() {
         ("tauri://localhost/?q", false),
     ] {
         assert_eq!(allowed(&tauri::Url::parse(url).unwrap()), expected)
+    }
+}
+#[cfg(test)]
+mod bug27_property_tests {
+    use super::*;
+
+    // Bug 27: Windows minimize hides only the child WebView; restore shows it again;
+    // unchanged states are no-ops; failed show/hide rolls back state so the next event retries.
+    #[test]
+    fn prop_bug_27_windows_minimize_hides_and_restores_webview() {
+        let mut seed = 0x2727_2026u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let hidden = AtomicBool::new(false);
+        let mut model_hidden = false;
+
+        for _ in 0..200 {
+            let minimized = (next() & 1) == 1;
+            let fail = (next() % 5) == 0;
+            let mut observed: Option<bool> = None;
+            let changed = apply_visibility(minimized, &hidden, |visible| {
+                observed = Some(visible);
+                if fail { Err(()) } else { Ok(()) }
+            });
+            if minimized == model_hidden {
+                assert!(!changed);
+                assert_eq!(observed, None);
+            } else {
+                assert!(changed);
+                assert_eq!(observed, Some(!minimized));
+                if !fail {
+                    model_hidden = minimized;
+                }
+            }
+            assert_eq!(hidden.load(Ordering::Relaxed), model_hidden);
+        }
+
+        let src = include_str!("main.rs");
+        assert!(src.contains("WindowEvent::Resized(_) | WindowEvent::Focused(_)"));
+        assert!(src.contains("sync_webview_visibility(&app, &webview_hidden)"));
+    }
+
+    // INV-P9 (Executable Exhaustive Origin-Lock Proof over 1,890 URLs):
+    // allowed(url) accepts ONLY the exact 4 trusted main-document URLs and rejects all other
+    // schemes, hosts, paths, queries, and fragments.
+    #[test]
+    fn proof_09_webview_navigation_origin_lock() {
+        let schemes = ["tauri", "http", "https", "file", "ftp", "ws", "data"];
+        let hosts = [
+            "localhost",
+            "tauri.localhost",
+            "127.0.0.1",
+            "example.test",
+            "tauri.localhost.evil",
+        ];
+        let paths = [
+            "/",
+            "/index.html",
+            "/other",
+            "//index.html",
+            "/index.html/",
+            "/app.js",
+        ];
+        let queries = ["", "?a=1", "?"];
+        let fragments = ["", "#top", "#"];
+        let trusted = [
+            "tauri://localhost/",
+            "tauri://localhost/index.html",
+            "http://tauri.localhost/",
+            "http://tauri.localhost/index.html",
+        ];
+        let mut checked = 0usize;
+        for scheme in schemes {
+            for host in hosts {
+                for path in paths {
+                    for query in queries {
+                        for frag in fragments {
+                            let raw = format!("{scheme}://{host}{path}{query}{frag}");
+                            if let Ok(url) = tauri::Url::parse(&raw) {
+                                let expected = trusted.contains(&url.as_str());
+                                assert_eq!(allowed(&url), expected, "mismatch for {url}");
+                                checked += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked >= 1500);
     }
 }

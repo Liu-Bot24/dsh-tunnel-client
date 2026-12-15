@@ -9,7 +9,7 @@ use tokio::{
     time::timeout,
 };
 #[cfg(unix)]
-mod posix;
+pub(crate) mod posix;
 #[cfg(unix)]
 use posix::Group;
 #[cfg(windows)]

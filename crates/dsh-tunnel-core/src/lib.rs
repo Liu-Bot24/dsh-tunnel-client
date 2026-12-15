@@ -13,3 +13,6 @@ pub mod tray_model;
 pub mod web_auth;
 
 pub use error::{Error, Result};
+
+#[cfg(test)]
+mod bug_properties_internal;
