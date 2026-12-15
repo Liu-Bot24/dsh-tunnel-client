@@ -19,6 +19,18 @@ await run('cargo', ['tauri', 'build', '--target', 'aarch64-apple-darwin', '--bun
 const appPath = path.join(projectDirectory, 'target/aarch64-apple-darwin/release/bundle/macos/DSH Tunnel.app')
 const resources = path.join(appPath, 'Contents/Resources')
 for (const file of ['dsh-runner/dsh', 'plugin-tools/pnpm']) await fs.chmod(path.join(resources, file), 0o755)
+const pnpmDir = path.join(resources, 'pnpm')
+for (const dead of [
+  'artifacts',
+  'CHANGELOG.md',
+  'README.md',
+  'dist/vendor',
+  'dist/node_modules/@reflink/reflink-darwin-x64',
+  'dist/node_modules/@reflink/reflink-win32-arm64-msvc',
+  'dist/node_modules/@reflink/reflink-win32-x64-msvc',
+]) {
+  await fs.rm(path.join(pnpmDir, dead), { recursive: true, force: true })
+}
 await fs.access(path.join(resources, 'pnpm/bin/pnpm.cjs'))
 await run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', appPath])
 await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', '--verbose=2', appPath])
