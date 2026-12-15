@@ -1,0 +1,32 @@
+[
+  {
+    "id": "local-dsh",
+    "name": "本机 DSH",
+    "mode": "local",
+    "sshHost": null,
+    "sshUser": null,
+    "sshPort": null,
+    "remotePort": 31842,
+    "localPort": null
+  },
+  {
+    "id": "lab-2",
+    "name": "实验机",
+    "mode": "ssh",
+    "sshHost": "lab",
+    "sshUser": null,
+    "sshPort": null,
+    "remotePort": 3080,
+    "localPort": 13121
+  },
+  {
+    "id": "node_3",
+    "name": "Node",
+    "mode": "ssh",
+    "sshHost": "[::1]",
+    "sshUser": "tester",
+    "sshPort": 2203,
+    "remotePort": 33832,
+    "localPort": 13233
+  }
+]

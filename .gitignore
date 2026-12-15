@@ -5,3 +5,5 @@ resources/plugins/*.tgz
 *.log
 .DS_Store
 DEVELOPMENT_LOG.md
+
+/target/

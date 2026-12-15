@@ -1,5 +1,9 @@
 (function exposeUserMessage(globalScope) {
   const safeMessages = [
+    /^主机标识重复$/,
+    /^缺少本机 DSH 配置$/,
+    /^本机 DSH 正在使用另一个端口启动$/,
+    /^公钥已写入，但 SSH 公钥登录验证失败。Windows 管理员请检查 administrators_authorized_keys。$/,
     /^请填写(?:显示名称|SSH 地址)$/,
     /^(?:显示名称|SSH 地址|SSH 用户)太长$/,
     /^SSH 地址格式不正确$/,

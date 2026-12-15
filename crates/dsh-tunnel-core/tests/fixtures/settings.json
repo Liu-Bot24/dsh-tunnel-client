@@ -1,0 +1,4 @@
+{
+  "theme": "phosphor",
+  "dshLaunchCommand": "npx --yes @deepseek-ai/dsh"
+}

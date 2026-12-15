@@ -1,0 +1,42 @@
+[package]
+name = "dsh-tunnel-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rand = "0.10"
+subtle = "2"
+async-trait = "0.1"
+base64 = "0.23"
+dirs = "6"
+flate2 = "1"
+futures = "0.3"
+hmac = "0.13"
+regex = "1"
+reqwest = { version = "0.13", default-features = false }
+russh = {version = "0.66", default-features = false, features = ["ring","key-rsa","key-ecdsa","cipher-aes-ctr","cipher-aes-gcm","kex-ecdh","kex-dh","hash-sha1"] }
+russh-sftp = "4"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.11"
+sha2 = "0.11"
+tar = "0.4"
+time = { version = "0.3", features = ["formatting","macros"] }
+tokio = {version="1", features=["rt-multi-thread","time","sync","macros","net","io-util","process","signal"]}
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+nix = {version="0.32", features=["signal","process"]}
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = {version="0.61", features=["Win32_Foundation","Win32_System_JobObjects","Win32_System_Threading","Win32_System_Diagnostics_ToolHelp","Win32_Security"]}
+
+[dev-dependencies]
+tokio = {version="1",features=["test-util"]}
+
+[build-dependencies]
+serde_json = "1"

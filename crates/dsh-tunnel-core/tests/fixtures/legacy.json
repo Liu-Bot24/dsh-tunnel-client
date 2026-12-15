@@ -1,0 +1,1 @@
+[{"mode":"local","name":"本机 DSH","remotePort":"31842"},{"id":"lab-2","name":"实验机","sshHost":"lab","sshPort":"","sshUser":"","localPort":"13121"},{"id":"node_3","name":"Node","mode":"ssh","sshUser":"tester","sshHost":"[::1]","sshPort":"2203","remotePort":"33832","localPort":"13233"}]
