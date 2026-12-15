@@ -16,11 +16,14 @@
     "icon:win": "node scripts/generate-win-icon.cjs"
   },
   "devDependencies": {
-    "sharp": "0.35.3",
-    "pnpm": "11.19.0"
+    "pnpm": "11.19.0",
+    "sharp": "0.35.3"
   },
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "optionalDependencies": {
+    "ds-store": "0.1.6"
+  }
 }

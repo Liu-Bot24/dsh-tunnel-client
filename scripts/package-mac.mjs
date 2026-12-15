@@ -5,7 +5,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { packager } from '@electron/packager'
 
 const projectDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const packageJson = JSON.parse(await fs.readFile(path.join(projectDirectory, 'package.json'), 'utf8'))
@@ -15,32 +14,12 @@ const artifactStem = `DSH.Tunnel-${packageJson.version}-macos-${architecture}`
 const dmgPath = path.join(outputDirectory, `${artifactStem}.dmg`)
 const checksumPath = `${dmgPath}.sha256`
 
-const outputPaths = await packager({
-  dir: projectDirectory,
-  name: 'DSH Tunnel',
-  platform: 'darwin',
-  arch: process.arch,
-  appBundleId: 'app.dshtunnel.client',
-  icon: path.join(projectDirectory, 'resources', 'app-icon.icns'),
-  extraResource: [
-    path.join(projectDirectory, 'resources', 'trayTemplate.png'),
-    path.join(projectDirectory, 'resources', 'trayTemplate@2x.png'),
-    path.join(projectDirectory, 'resources', 'plugins'),
-    path.join(projectDirectory, 'resources', 'plugin-tools'),
-    path.join(projectDirectory, 'resources', 'dsh-runner'),
-    path.join(projectDirectory, 'node_modules', 'pnpm'),
-  ],
-  out: path.join(projectDirectory, 'dist'),
-  overwrite: true,
-  prune: true,
-  ignore: [
-    // Keep local upgrade inventories, operator notes and test artifacts out of
-    // the app. Assets are copied explicitly through extraResource above.
-    /^\/(?!src(?:\/|$)|node_modules(?:\/|$)|package\.json$)/,
-  ],
-})
-
-const appPath = path.join(outputPaths[0], 'DSH Tunnel.app')
+if (process.platform !== 'darwin' || architecture !== 'arm64') throw new Error('Build on an Apple Silicon Mac')
+await run('cargo', ['tauri', 'build', '--target', 'aarch64-apple-darwin', '--bundles', 'app'], path.join(projectDirectory, 'crates/dsh-tunnel-app'))
+const appPath = path.join(projectDirectory, 'target/aarch64-apple-darwin/release/bundle/macos/DSH Tunnel.app')
+const resources = path.join(appPath, 'Contents/Resources')
+for (const file of ['dsh-runner/dsh', 'plugin-tools/pnpm']) await fs.chmod(path.join(resources, file), 0o755)
+await fs.access(path.join(resources, 'pnpm/bin/pnpm.cjs'))
 await run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', appPath])
 await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', '--verbose=2', appPath])
 
@@ -132,7 +111,23 @@ console.log(`Packaged and verified app: ${appPath}`)
 console.log(`Packaged and verified installer: ${dmgPath}`)
 console.log(`Created checksum: ${checksumPath}`)
 
-function configureDmgWindow() {
+async function configureDmgWindow() {
+  // Write the original layout without requiring Finder Apple Events on a build host.
+  // Fall back to Finder when the optional native alias module is unavailable.
+  const DSStore = await import('ds-store').then(m => m.default).catch(() => null)
+  if (DSStore) {
+    const layout = new DSStore()
+    layout.setWindowPos(120, 120)
+    layout.setWindowSize(620, 360)
+    layout.setIconSize(96)
+    layout.setIconPos('DSH Tunnel.app', 160, 200)
+    layout.setIconPos('Applications', 460, 200)
+    layout.setBackgroundPath(path.join(mountDirectory, '.background', 'background.png'))
+    await new Promise((resolve, reject) => {
+      layout.write(path.join(mountDirectory, '.DS_Store'), err => err ? reject(err) : resolve())
+    })
+    return
+  }
   const commands = [
     'tell application "Finder"',
     'tell disk "DSH Tunnel"',
@@ -176,10 +171,10 @@ async function pathExists(filename) {
   }
 }
 
-function run(command, args) {
+function run(command, args, cwd = projectDirectory) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
-      cwd: projectDirectory,
+      cwd,
       stdio: 'inherit',
       shell: false,
     })
