@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const projectRoot = path.resolve(__dirname, '..')
-const css = fs.readFileSync(path.join(projectRoot, 'src/renderer/styles.css'), 'utf8')
+const css = fs.readFileSync(path.join(projectRoot, 'ui/styles.css'), 'utf8')
 
 function themeVariables(theme) {
   const block = css.match(new RegExp(`html\\[data-theme="${theme}"\\] \\{([\\s\\S]*?)\\n\\}`))?.[1]
@@ -102,13 +102,6 @@ test('whale animation remains enabled with an accessibility fallback', () => {
   assert.match(css, /\.whale-figure, \.whale-bubbles \{ animation: none !important; \}/)
 })
 
-test('macOS package uses the custom whale icon', () => {
-  const icon = fs.readFileSync(path.join(projectRoot, 'resources/app-icon.icns'))
-  const packager = fs.readFileSync(path.join(projectRoot, 'scripts/package-mac.mjs'), 'utf8')
-  assert.equal(icon.subarray(0, 4).toString('ascii'), 'icns')
-  assert.match(packager, /icon: path\.join\(projectDirectory, 'resources', 'app-icon\.icns'\)/)
-})
-
 test('macOS package creates and verifies a drag-to-Applications DMG', () => {
   const script = fs.readFileSync(path.resolve(__dirname, '../scripts/package-mac.mjs'), 'utf8')
   assert.match(script, /DSH\.Tunnel-\$\{packageJson\.version\}-macos-\$\{architecture\}/)
@@ -123,108 +116,25 @@ test('macOS package creates and verifies a drag-to-Applications DMG', () => {
   assert.match(script, /\.sha256/)
 })
 
-test('macOS package includes transparent menu bar template icons', () => {
-  const oneX = fs.readFileSync(path.join(projectRoot, 'resources/trayTemplate.png'))
-  const twoX = fs.readFileSync(path.join(projectRoot, 'resources/trayTemplate@2x.png'))
-  const packager = fs.readFileSync(path.join(projectRoot, 'scripts/package-mac.mjs'), 'utf8')
-  const main = fs.readFileSync(path.join(projectRoot, 'src/main.cjs'), 'utf8')
-  const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-  assert.deepEqual(oneX.subarray(0, 8), pngSignature)
-  assert.deepEqual(twoX.subarray(0, 8), pngSignature)
-  assert.match(packager, /trayTemplate\.png/)
-  assert.match(packager, /trayTemplate@2x\.png/)
-  assert.match(main, /image\.setTemplateImage\(true\)/)
-})
 
-test('Windows package uses the whale icon and produces installer and portable artifacts', () => {
-  const icon = fs.readFileSync(path.join(projectRoot, 'resources/app-icon.ico'))
-  const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
-  assert.equal(icon.readUInt16LE(0), 0)
-  assert.equal(icon.readUInt16LE(2), 1)
-  assert.ok(icon.readUInt16LE(4) >= 8)
-  assert.equal(packageJson.build.win.icon, 'resources/app-icon.ico')
-  assert.equal(packageJson.build.win.target[0].target, 'nsis')
-  assert.match(packageJson.scripts['package:win'], /icon:win/)
-  assert.match(packageJson.scripts['package:win'], /nsis portable/)
-  assert.equal(packageJson.build.nsis.artifactName, 'DSH-Tunnel-Setup-${version}-${arch}.${ext}')
-  assert.equal(packageJson.build.portable.artifactName, 'DSH-Tunnel-Portable-${version}-${arch}.${ext}')
-})
-
-test('desktop packages bundle the plugin installer runtime instead of relying on a terminal PATH', () => {
-  const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
-  const macPackager = fs.readFileSync(path.join(projectRoot, 'scripts/package-mac.mjs'), 'utf8')
-  const macWrapper = fs.readFileSync(path.join(projectRoot, 'resources/plugin-tools/pnpm'), 'utf8')
-  const windowsWrapper = fs.readFileSync(path.join(projectRoot, 'resources/plugin-tools/pnpm.cmd'), 'utf8')
-  assert.equal(packageJson.dependencies.pnpm, '11.19.0')
-  assert.ok(packageJson.build.extraResources.some((entry) => entry.from === 'node_modules/pnpm' && entry.to === 'pnpm'))
-  assert.ok(packageJson.build.extraResources.some((entry) => entry.from === 'resources/plugin-tools' && entry.to === 'plugin-tools'))
-  assert.match(macPackager, /node_modules', 'pnpm'/)
-  assert.match(macPackager, /resources', 'plugin-tools'/)
-  assert.match(macWrapper, /DSH_TUNNEL_PNPM_PATH/)
-  assert.match(windowsWrapper, /DSH_TUNNEL_PNPM_PATH/)
-})
-
-test('desktop packages include the trusted archive extractor used for isolated plugin updates', () => {
-  const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
-  const macPackager = fs.readFileSync(path.join(projectRoot, 'scripts/package-mac.mjs'), 'utf8')
-  assert.equal(packageJson.dependencies.tar, '7.5.22')
-  const filters = require('node:vm').runInNewContext(macPackager.match(/ignore:\s*(\[[\s\S]*?\]),/)[1])
-  const ignored = filename => filters.some(filter => filter.test(filename))
-  for (const filename of ['/src/main.cjs', '/package.json', '/node_modules/tar/dist/commonjs/index.js']) {
-    assert.equal(ignored(filename), false, `runtime file must ship: ${filename}`)
+test('Safari 15 retains paint, keyboard focus and dialog controls', () => {
+  const before = css.split('@supports (color: color-mix')
+  assert.ok(before.length > 1)
+  for (const [i, section] of before.entries()) {
+    if (!i) continue
+    const block = section.substring(section.indexOf('{') + 1).split('}')[0]
+    const [selector, rules] = block.split('{')
+    const previous = before[i-1].trim().split('}').at(-2)
+    assert.ok(previous.includes(selector.trim()))
+    for (const property of rules.matchAll(/([a-z-]+):[^;]*color-mix/g)) {
+      assert.ok(previous.includes(property[1] + ':'))
+    }
   }
-  for (const filename of ['/dist/old.app', '/.upgrade-20261021/data-inventory.json', '/DEVELOPMENT_LOG.md', '/AGENTS.md', '/test/local.json']) {
-    assert.equal(ignored(filename), true, `local-only file must not ship: ${filename}`)
-  }
-})
-
-test('desktop packages keep the official npx entry as the default and expose a custom command setting', () => {
-  const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
-  const macPackager = fs.readFileSync(path.join(projectRoot, 'scripts/package-mac.mjs'), 'utf8')
-  const macRunner = fs.readFileSync(path.join(projectRoot, 'resources/dsh-runner/dsh'), 'utf8')
-  const windowsRunner = fs.readFileSync(path.join(projectRoot, 'resources/dsh-runner/dsh.cmd'), 'utf8')
-  const mainProcess = fs.readFileSync(path.join(projectRoot, 'src/main.cjs'), 'utf8')
-  const renderer = fs.readFileSync(path.join(projectRoot, 'src/renderer/app.js'), 'utf8')
-  const html = fs.readFileSync(path.join(projectRoot, 'src/renderer/index.html'), 'utf8')
-
-  assert.ok(packageJson.build.extraResources.some((entry) => entry.from === 'resources/dsh-runner' && entry.to === 'dsh-runner'))
-  assert.match(macPackager, /resources', 'dsh-runner'/)
-  assert.match(macRunner, /--yes @deepseek-ai\/dsh "\$@"/)
-  assert.match(windowsRunner, /--yes @deepseek-ai\/dsh %\*/)
-  assert.doesNotMatch(macRunner, /--package|@latest/)
-  assert.doesNotMatch(windowsRunner, /--package|@latest/)
-  assert.match(mainProcess, /'dsh-runner'/)
-  assert.match(mainProcess, /resolveDshRuntime/)
-  assert.match(mainProcess, /runtime\.environmentExecutable/)
-  assert.match(mainProcess, /resolveVersion: runtime\.resolveVersion/)
-  assert.match(mainProcess, /noOpenSupported: runtime\.noOpenSupported/)
-  assert.match(mainProcess, /startupTimeout: runtime\.startupTimeout/)
-  assert.match(mainProcess, /commandEnvironment\(runtime\.environmentExecutable, runtime\.environment/)
-  assert.match(mainProcess, /launchCommand: settings\.dshLaunchCommand/)
-  assert.match(renderer, /DEFAULT_DSH_LAUNCH_COMMAND = 'npx --yes @deepseek-ai\/dsh'/)
-  assert.match(html, /id="dsh-launch-command"[\s\S]*value="npx --yes @deepseek-ai\/dsh"/)
-  assert.match(mainProcess, /configureDshServices/)
-  assert.match(mainProcess, /runLocalDshOperation/)
-  assert.match(mainProcess, /dshHome: process\.env\.DSH_HOME/)
-  assert.match(mainProcess, /local-dsh:start[\s\S]*runLocalDshOperation\(startLocalDsh\)/)
-  assert.match(mainProcess, /local-dsh:stop[\s\S]*return localDsh\.stop\(\)/)
-  assert.doesNotMatch(mainProcess, /dsh-runtime:status|inspectInstalledDshRuntime/)
-  assert.doesNotMatch(renderer, /getDshRuntimeStatus|dsh-runtime/)
-  assert.doesNotMatch(html, /DSH 运行方式|name="dsh-runtime"/)
-})
-
-test('companion plugin actions refresh the real local DSH state before deciding whether installation is allowed', () => {
-  const mainProcess = fs.readFileSync(path.join(projectRoot, 'src/main.cjs'), 'utf8')
-  const renderer = fs.readFileSync(path.join(projectRoot, 'src/renderer/app.js'), 'utf8')
-
-  assert.match(mainProcess, /async function inspectCurrentLocalDsh\(\)[\s\S]*localDsh\.inspect\(port\)/)
-  assert.match(mainProcess, /companion-plugin:status[\s\S]*companionPlugin\.inspect\(await inspectCurrentLocalDsh\(\)\)/)
-  assert.match(mainProcess, /companion-plugin:install[\s\S]*companionPlugin\.install\(await inspectCurrentLocalDsh\(\)\)/)
-  assert.match(mainProcess, /companion-plugin:uninstall[\s\S]*companionPlugin\.uninstall\(await inspectCurrentLocalDsh\(\)\)/)
-  assert.match(mainProcess, /commandEnvironment\(runtime\.environmentExecutable[\s\S]*localDsh = new LocalDshManager\([\s\S]*environment,/)
-  assert.doesNotMatch(mainProcess, /companionPlugin\.(?:inspect|install)\(localDsh\.getState\(\)\)/)
-  assert.match(renderer, /install\.disabled = companionPluginBusy \|\| !state\?\.canInstall/)
-  assert.match(renderer, /uninstall\.disabled = companionPluginBusy \|\| !state\?\.canUninstall/)
-  assert.match(mainProcess, /function localDshIsBusy[\s\S]*localDsh\?\.hasOwnedProcess\(\)/)
-  assert.match(mainProcess, /local-dsh:save[\s\S]*portChanged && localDshIsBusy\(\)/)
+  assert.equal(css.match(/-webkit-backdrop-filter:/g).length, css.match(/(?<!-)backdrop-filter:/g).length)
+  assert.doesNotMatch(css, /:has\(/)
+  assert.match(css, /\.theme-option\.selected/)
+  const fallback = fs.readFileSync(path.join(projectRoot,'ui/dialog.js'),'utf8')
+  assert.match(fallback, /dialog\.showModal =/)
+  assert.match(fallback, /Escape/)
+  assert.match(fallback, /shiftKey/)
 })

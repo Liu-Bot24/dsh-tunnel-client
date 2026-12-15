@@ -51,7 +51,10 @@ fn listener() -> TcpListener {
 }
 #[tokio::test]
 async fn fallback_cancel_accept_persist_and_owned_cleanup() {
-    let listener = listener();
+    // Keep the fallback pair away from OS-assigned ephemeral ports in concurrent tests.
+    let listener = (34000..35000)
+        .find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok())
+        .unwrap();
     let p = listener.local_addr().unwrap().port();
     let (_dir, h, svc) = setup(p);
     let next = http::next(p).unwrap();

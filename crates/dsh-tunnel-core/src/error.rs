@@ -57,7 +57,7 @@ fn ipc_never_contains_raw_diagnostics() {
 }
 #[test]
 fn whitelist_matches_all_errors() {
-    let whitelist = include_str!("../../../src/renderer/user-message.js");
+    let whitelist = include_str!("../../../ui/user-message.js");
     let patterns = regex::RegexSet::new(whitelist.lines().filter_map(|s| {
         s.trim()
             .strip_prefix('/')

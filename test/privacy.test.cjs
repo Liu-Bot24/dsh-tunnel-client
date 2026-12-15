@@ -12,7 +12,7 @@ function read(filename) {
 }
 
 test('new endpoint fields use generic placeholders without saved values', () => {
-  const html = read('src/renderer/index.html')
+  const html = read('ui/index.html')
   const placeholders = {
     'endpoint-name': '例如：工作电脑',
     'ssh-host': 'IP 地址或域名',
@@ -29,8 +29,8 @@ test('new endpoint fields use generic placeholders without saved values', () => 
 })
 
 test('toolbar stays simple while local DSH actions remain in the detail view', () => {
-  const html = read('src/renderer/index.html')
-  const app = read('src/renderer/app.js')
+  const html = read('ui/index.html')
+  const app = read('ui/app.js')
   assert.match(html, /id="add-endpoint"[^>]*>[^<]*<span[^>]*>＋<\/span>添加主机<\/button>/)
   assert.match(html, /id="edit-endpoint"[^>]*>编辑<\/button>/)
   assert.match(html, /id="stop-tunnel"[^>]*>断开<\/button>/)
@@ -43,7 +43,7 @@ test('toolbar stays simple while local DSH actions remain in the detail view', (
 })
 
 test('endpoint help copy describes fields without workflow-specific instructions', () => {
-  const html = read('src/renderer/index.html')
+  const html = read('ui/index.html')
   for (const copy of [
     '仅用于本机识别。',
     '也可使用 SSH 配置中的别名。',
@@ -63,22 +63,24 @@ test('tracked product text avoids user-home paths and email addresses', () => {
     'package.json',
     'scripts/package-mac.mjs',
     'scripts/render-tray-icons.cjs',
-    'src/main.cjs',
-    'src/core/endpoint.cjs',
-    'src/core/local-dsh-manager.cjs',
-    'src/core/remote-web-auth.cjs',
-    'src/core/store.cjs',
-    'src/core/tray-menu.cjs',
-    'src/core/tunnel-manager.cjs',
-    'src/core/web-auth.cjs',
-    'src/renderer/index.html',
-    'src/renderer/app.js',
-    'src/renderer/user-message.js',
+    'README.en.md',
+    'crates/dsh-tunnel-app/src/main.rs',
+    'crates/dsh-tunnel-app/src/commands.rs',
+    'crates/dsh-tunnel-app/src/tray.rs',
+    'crates/dsh-tunnel-core/src/endpoint.rs',
+    'crates/dsh-tunnel-core/src/manager.rs',
+    'crates/dsh-tunnel-core/src/service.rs',
+    'crates/dsh-tunnel-core/src/handoff-reader.js',
+    'crates/dsh-tunnel-core/src/web_auth.rs',
+    'ui/bridge.js',
+    'ui/index.html',
+    'ui/app.js',
+    'ui/user-message.js',
     'resources/app-icon.svg',
   ]
 
   assert.match(['/Users', 'example', 'project'].join('/'), absoluteHomePattern)
-  assert.doesNotMatch('src/renderer/index.html', absoluteHomePattern)
+  assert.doesNotMatch('ui/index.html', absoluteHomePattern)
   assert.match(['person', 'example.test'].join('@'), emailPattern)
   assert.doesNotMatch('SSH config 中的 Host 别名', emailPattern)
 
@@ -90,16 +92,15 @@ test('tracked product text avoids user-home paths and email addresses', () => {
 })
 
 test('DSH launch tokens stay out of renderer state and persisted endpoint settings', () => {
-  const main = read('src/main.cjs')
-  const preload = read('src/preload.cjs')
-  const renderer = read('src/renderer/app.js')
-  const endpoint = read('src/core/endpoint.cjs')
-  const tunnel = read('src/core/tunnel-manager.cjs')
-
-  assert.match(main, /tunnels\.resolveOpenUrl\(id\)/u)
-  assert.match(main, /localDsh\.resolveOpenUrl\(port\)/u)
-  assert.doesNotMatch(preload, /authUrl|token/u)
-  assert.doesNotMatch(renderer, /authUrl|token/u)
-  assert.doesNotMatch(endpoint, /authUrl|token/u)
-  assert.doesNotMatch(tunnel.match(/\n  #view\(record\) \{[\s\S]*?\n  #emit\(record\)/u)?.[0] ?? '', /authUrl|token/u)
+  for (const path of ['ui/bridge.js','ui/app.js','crates/dsh-tunnel-core/src/endpoint.rs','crates/dsh-tunnel-app/src/commands.rs']) {
+    assert.doesNotMatch(read(path), /authUrl|token/u)
+  }
+  const manager = read('crates/dsh-tunnel-core/src/manager.rs')
+  for (const view of ['LocalState','TunnelView']) {
+    const dto = manager.match(new RegExp('pub struct ' + view + ' \\{[^}]+\\}'))[0]
+    assert.doesNotMatch(dto, /token|auth_url|authUrl|Link/u)
+  }
+  const service = read('crates/dsh-tunnel-core/src/service.rs')
+  assert.match(service, /manager\.resolve\(&e\)/)
+  assert.match(service, /Ok\(e\.url\(\)\)/)
 })

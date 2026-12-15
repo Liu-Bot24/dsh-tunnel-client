@@ -1,91 +1,26 @@
 {
   "name": "dsh-tunnel-client",
   "productName": "DSH Tunnel",
-  "version": "0.1.13",
+  "version": "1.0.0",
   "private": true,
   "author": "DSH Tunnel",
   "description": "Desktop launcher for switching between DSH hosts through managed SSH local tunnels",
-  "main": "src/main.cjs",
   "scripts": {
-    "start": "electron .",
-    "icons:tray": "electron scripts/render-tray-icons.cjs",
-    "icon:win": "node scripts/generate-win-icon.cjs",
-    "test": "node --test",
-    "check": "node --check src/core/access-link.cjs && node --check src/main.cjs && node --check src/preload.cjs && node --check src/core/companion-plugin-manager.cjs && node --check src/core/endpoint.cjs && node --check src/core/local-dsh-manager.cjs && node --check src/core/remote-web-auth.cjs && node --check src/core/serial-executor.cjs && node --check src/core/ssh.cjs && node --check src/core/ssh-pairing.cjs && node --check src/core/store.cjs && node --check src/core/tray-menu.cjs && node --check src/core/tunnel-manager.cjs && node --check src/core/web-auth.cjs && node --check src/renderer/user-message.js && node --check src/renderer/app.js && node --check scripts/package-companion-plugin.mjs && node --check scripts/package-mac.mjs && node --check scripts/render-tray-icons.cjs && node --check scripts/generate-win-icon.cjs && node --check scripts/verify-dsh-web-auth.mjs",
     "plugin:pack": "node scripts/package-companion-plugin.mjs",
+    "start": "npm run plugin:pack && cd crates/dsh-tunnel-app && cargo tauri dev",
+    "test": "node --test test/*.test.cjs && npm --prefix plugins/artifact-preview test",
+    "check": "node --check ui/bridge.js && node --check ui/app.js && node --check ui/user-message.js && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
     "package:mac": "npm run plugin:pack && node scripts/package-mac.mjs",
-    "package:win": "npm run plugin:pack && npm run icon:win && electron-builder --win nsis portable --x64"
+    "package:win": "npm run plugin:pack && node scripts/package-win.mjs",
+    "icons:tray": "node scripts/render-tray-icons.cjs",
+    "icon:win": "node scripts/generate-win-icon.cjs"
   },
   "devDependencies": {
-    "@electron/packager": "20.3.0",
-    "electron": "43.4.1",
-    "electron-builder": "26.15.3",
-    "sharp": "0.35.3"
-  },
-  "build": {
-    "appId": "app.dshtunnel.client",
-    "asar": true,
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "src/**/*",
-      "resources/app-icon.ico",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "resources/dsh-runner",
-        "to": "dsh-runner"
-      },
-      {
-        "from": "resources/plugins/dsh-plugin-artifact-preview-0.1.13.tgz",
-        "to": "plugins/dsh-plugin-artifact-preview-0.1.13.tgz"
-      },
-      {
-        "from": "resources/plugin-tools",
-        "to": "plugin-tools"
-      },
-      {
-        "from": "node_modules/pnpm",
-        "to": "pnpm"
-      }
-    ],
-    "win": {
-      "icon": "resources/app-icon.ico",
-      "executableName": "DSH Tunnel",
-      "requestedExecutionLevel": "asInvoker",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "DSH Tunnel",
-      "artifactName": "DSH-Tunnel-Setup-${version}-${arch}.${ext}"
-    },
-    "portable": {
-      "artifactName": "DSH-Tunnel-Portable-${version}-${arch}.${ext}"
-    }
+    "sharp": "0.35.3",
+    "pnpm": "11.19.0"
   },
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT",
-  "dependencies": {
-    "cross-spawn": "7.0.6",
-    "pnpm": "11.19.0",
-    "semver": "7.8.5",
-    "ssh2": "1.17.0",
-    "tar": "7.5.22"
-  }
+  "license": "MIT"
 }

@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { userMessage } = require('../src/renderer/user-message.js')
+const { userMessage } = require('../ui/user-message.js')
 
 test('removes the Electron IPC prefix from a safe user-facing message', () => {
   const error = new Error("Error invoking remote method 'tunnels:start': 本地端口 13080 已被占用，请换一个端口")
@@ -43,4 +43,10 @@ test('covers actual local DSH and port errors with and without an IPC wrapper', 
       message,
     )
   }
+})
+
+test('bridge message shape and public key verification guidance', () => {
+  const message = '公钥已写入，但 SSH 公钥登录验证失败。Windows 管理员请检查 administrators_authorized_keys。'
+  assert.equal(userMessage({ kind: 'user', message }), message)
+  assert.equal(userMessage({ kind: 'internal' }, 'fallback'), 'fallback')
 })

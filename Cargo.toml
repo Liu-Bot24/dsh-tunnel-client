@@ -11,3 +11,6 @@ license = "MIT"
 strip = true
 lto = "thin"
 codegen-units = 8
+
+[profile.release.build-override]
+strip = false

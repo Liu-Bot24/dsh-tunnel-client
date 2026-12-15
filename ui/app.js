@@ -109,6 +109,9 @@ function clearNotice() {
 }
 
 function applyTheme(theme) {
+  for (const option of settingsForm.querySelectorAll('.theme-option')) {
+    option.classList.toggle('selected', option.querySelector('input').value === theme)
+  }
   if (!supportedThemes.has(theme)) return
   document.documentElement.dataset.theme = theme
 }
@@ -277,14 +280,22 @@ async function connectAndOpen(id, { skipPairingCheck = false } = {}) {
   clearNotice()
   const endpoint = endpoints.find((entry) => entry.id === id)
   try {
-    if (!skipPairingCheck && endpoint && await inspectPairing(endpoint)) return
+    if (!skipPairingCheck && endpoint) {
+      try {
+        if (await inspectPairing(endpoint)) return
+      } catch {
+        // A direct inspection can fail for hosts reached via ProxyJump.
+        // Let strict system SSH decide, then report its actual result.
+        skipPairingCheck = true
+      }
+    }
     const state = await window.dshTunnel.startTunnel(id)
     tunnelStates.set(id, state)
     render()
     await window.dshTunnel.openEndpoint(id)
   } catch (error) {
     const message = userMessage(error, '连接失败')
-    const mayNeedPairing = endpoint && [
+    const mayNeedPairing = !skipPairingCheck && endpoint && [
       '连接失败',
       'SSH 认证失败',
       'SSH 主机密钥未确认',
@@ -377,9 +388,9 @@ function nextLocalPort() {
 }
 
 async function deleteEndpoint(endpoint) {
-  if (!window.confirm(`删除“${endpoint.name}”？`)) return
   clearNotice()
   try {
+    if (!await window.dshTunnel.confirmDeleteEndpoint(endpoint.id)) return
     await window.dshTunnel.deleteEndpoint(endpoint.id)
     endpointDialog.close()
     if (selectedEndpointId === endpoint.id) selectedEndpointId = null

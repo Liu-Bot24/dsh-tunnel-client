@@ -24,6 +24,11 @@ pub struct Tree {
 }
 impl Tree {
     pub fn spawn(cmd: &mut Command, stdin: bool) -> io::Result<Self> {
+        // On Windows a missing batch file can still start cmd.exe successfully.
+        let program = std::path::Path::new(cmd.as_std().get_program());
+        if cfg!(windows) && program.is_absolute() && !program.try_exists()? {
+            return Err(io::ErrorKind::NotFound.into());
+        }
         cmd.kill_on_drop(true)
             .stdin(if stdin { Stdio::piped() } else { Stdio::null() })
             .stdout(Stdio::piped())

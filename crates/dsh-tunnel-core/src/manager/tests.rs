@@ -240,7 +240,9 @@ fn assert_dead(path: &Path) {
         };
         let h = OpenProcess(0x00100000, 0, pid);
         if !h.is_null() {
-            assert_eq!(WaitForSingleObject(h, 0), 0);
+            // Job accounting may reach zero before the process handle is signalled.
+            let result = WaitForSingleObject(h, 2000);
+            assert_eq!(result, 0, "descendant {pid} survived shutdown");
             CloseHandle(h);
         }
     }
@@ -280,6 +282,7 @@ async fn port_claim_released_and_retried() {
     assert_eq!(f.tunnel().await.err(), Some(Error::Taken(f.e.port())));
     assert!(!f.m.active("test"));
     drop(l);
+    until(|| http::available(f.e.port())).await;
     f.tunnel().await.unwrap();
     f.m.shutdown().await.unwrap()
 }

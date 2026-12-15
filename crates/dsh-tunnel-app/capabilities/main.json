@@ -1,0 +1,31 @@
+{
+  "identifier": "main",
+  "description": "Local DSH Tunnel controls and state subscriptions",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-endpoints-list",
+    "allow-endpoints-save",
+    "allow-endpoints-delete",
+    "allow-endpoints-confirm-delete",
+    "allow-settings-get",
+    "allow-settings-save",
+    "allow-companion-plugin-status",
+    "allow-companion-plugin-install",
+    "allow-companion-plugin-uninstall",
+    "allow-companion-plugin-show-package",
+    "allow-tunnels-start",
+    "allow-tunnels-stop",
+    "allow-ssh-pairing-inspect",
+    "allow-ssh-pairing-pair",
+    "allow-endpoints-copy-link",
+    "allow-endpoints-open",
+    "allow-local-dsh-start",
+    "allow-local-dsh-save",
+    "allow-local-dsh-stop",
+    "allow-local-dsh-open"
+  ]
+}

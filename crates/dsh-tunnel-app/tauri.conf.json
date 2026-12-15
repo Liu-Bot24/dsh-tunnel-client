@@ -1,0 +1,51 @@
+{
+  "productName": "DSH Tunnel",
+  "version": "1.0.0",
+  "identifier": "app.dshtunnel.client",
+  "mainBinaryName": "DSH Tunnel",
+  "build": {
+    "frontendDist": "../../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "nsis"
+    ],
+    "icon": [
+      "../../resources/app-icon.icns",
+      "../../resources/app-icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "../../resources/dsh-runner/": "dsh-runner/",
+      "../../resources/plugin-tools/": "plugin-tools/",
+      "../../node_modules/pnpm/": "pnpm/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "installerIcon": "../../resources/app-icon.ico",
+        "installerHooks": "installer-hooks.nsh"
+      }
+    }
+  }
+}

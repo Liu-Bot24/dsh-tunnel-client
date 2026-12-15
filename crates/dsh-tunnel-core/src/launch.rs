@@ -179,13 +179,22 @@ impl Runtime {
             .envs(env::vars_os().filter(|(k, _)| !k.eq_ignore_ascii_case("path")))
             .env("PATH", &self.path)
             .env("DSH_HOME", &self.layout.dsh_home)
-            .env(
-                "DSH_TUNNEL_PNPM_PATH",
-                self.layout.resources.join("pnpm/bin/pnpm.cjs"),
-            )
+            .env("DSH_TUNNEL_PNPM_PATH", {
+                let installed = self.layout.resources.join("pnpm/bin/pnpm.cjs");
+                let source = self
+                    .layout
+                    .resources
+                    .join("../node_modules/pnpm/bin/pnpm.cjs");
+                if !installed.exists() && source.is_file() {
+                    source
+                } else {
+                    installed
+                }
+            })
             .current_dir(&self.layout.home);
         if self.layout.isolated {
-            c.env("HOME", &self.layout.home)
+            c.env("DSH_TELEMETRY_DISABLED", "1")
+                .env("HOME", &self.layout.home)
                 .env("USERPROFILE", &self.layout.home)
                 .env("npm_config_cache", self.layout.home.join(".npm"));
         }

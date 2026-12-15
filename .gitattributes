@@ -1,2 +1,4 @@
 resources/dsh-runner/*.cmd text eol=crlf
 resources/plugin-tools/*.cmd text eol=crlf
+
+crates/dsh-tunnel-core/tests/fixtures/*.json text eol=lf

@@ -5,9 +5,10 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import readline from 'node:readline'
-import spawn from 'cross-spawn'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import sharp from 'sharp'
-import lifecycle from '../src/core/local-dsh-manager.cjs'
+
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-preview-click-test-')))
@@ -16,17 +17,8 @@ const workspace = path.join(root, 'artifacts')
 const profile = path.join(dshHome, 'profiles', 'web')
 const pluginTarget = path.join(profile, 'node_modules', 'dsh-plugin-artifact-preview')
 const port = Number(process.argv[2] ?? 31986)
-const manager = new lifecycle.LocalDshManager({
-  executable: path.join(project, 'resources', 'dsh-runner', process.platform === 'win32' ? 'dsh.cmd' : 'dsh'),
-  cwd: workspace,
-  environment: { ...process.env, DSH_HOME: dshHome, DSH_TELEMETRY_DISABLED: '1' },
-  noOpenSupported: true, startupTimeout: 60000, shutdownTimeout: 2000,
-  spawnProcess(executable, args, options) {
-    const child = spawn(executable, args, options)
-    child.stderr.on('data', chunk => process.stderr.write(chunk))
-    return child
-  },
-})
+let child
+let done
 
 async function json(filename, value) {
   await fs.writeFile(filename, JSON.stringify(value, null, 2) + '\n')
@@ -95,7 +87,17 @@ try {
     const header = { type: 'session', version: 0, id, createdAt, cwd: workspace, delegationDepth: 0, agentPreset: 'standard' }
     await fs.writeFile(path.join(sessionDir, 'session.jsonl'), [header, ...events].map(x => JSON.stringify(x)).join('\n') + '\n')
   }
-  await manager.start(port)
+  const runner = path.join(project, 'resources', 'dsh-runner', process.platform === 'win32' ? 'dsh.cmd' : 'dsh')
+  child = spawn('cargo', ['run', '-p', 'dsh-tunnel-core', '--example', 'verify_dsh', '--', runner, root, String(port)], {
+    cwd: project, env: { ...process.env, DSH_TELEMETRY_DISABLED: '1' }, stdio: ['pipe', 'pipe', 'inherit'],
+  })
+  done = once(child, 'exit')
+  const lines = readline.createInterface({ input: child.stdout })
+  let ready = false
+  for await (const line of lines) {
+    if (line === 'ready') { ready = true; break }
+  }
+  if (!ready) throw new Error('DSH preview fixture failed to start')
   console.log(JSON.stringify({ ready: true, root, port, url: `http://127.0.0.1:${port}/?dsh_tunnel_preview=web`, formats }))
   const input = readline.createInterface({ input: process.stdin })
   const keepAlive = setInterval(() => {}, 1000)
@@ -108,7 +110,11 @@ try {
   clearInterval(keepAlive)
   input.close()
 } finally {
-  if (manager.hasOwnedProcess()) await manager.stop()
+  if (child) {
+    child.stdin.end()
+    const [status] = await done
+    if (status !== 0) throw new Error('DSH fixture exited with an error')
+  }
   await fs.rm(root, { recursive: true, force: true })
   console.log(JSON.stringify({ cleaned: true }))
 }
