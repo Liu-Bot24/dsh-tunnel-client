@@ -103,3 +103,81 @@ async fn version_probe_finds_adjacent_node_and_bounds_stalls() {
         assert!(start.elapsed() < Duration::from_secs(8))
     }
 }
+
+#[tokio::test]
+async fn default_probes_once_and_custom_package_preserves_gui_path() {
+    let dir = tempfile::Builder::new()
+        .prefix("tools with spaces ")
+        .tempdir()
+        .unwrap();
+    let p = dir.path().to_path_buf();
+    let layout = Layout {
+        home: p.clone(),
+        resources: p.clone(),
+        dsh_home: p.join("dsh home"),
+        isolated: true,
+    };
+    let rt = Runtime::new(layout.clone(), DEFAULT).unwrap();
+    fs::create_dir_all(rt.executable.parent().unwrap()).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::write(
+            &rt.executable,
+            "#!/bin/sh\necho \"$@\" >> probe\necho 0.2.2-rc.5\n",
+        )
+        .unwrap();
+        fs::set_permissions(&rt.executable, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    #[cfg(windows)]
+    fs::write(
+        &rt.executable,
+        "@echo off\r\necho %~1>>probe\r\necho 0.2.2-rc.5\r\n",
+    )
+    .unwrap();
+    assert!(rt.supports_no_open().await);
+    assert!(rt.supports_no_open().await);
+    assert_eq!(
+        fs::read_to_string(p.join("probe")).unwrap().trim(),
+        "--version"
+    );
+    let custom = Runtime::new(
+        layout,
+        &format!(
+            "\"{}\" --yes --package=@deepseek-ai/dsh@0.1.0-rc.7 dsh",
+            rt.executable.display()
+        ),
+    )
+    .unwrap();
+    assert!(!custom.supports_no_open().await);
+    let dirs: Vec<_> = env::split_paths(&custom.path).collect();
+    assert_eq!(dirs[0], p.join("plugin-tools"));
+    assert_eq!(dirs[1], p.join("dsh-runner"));
+    #[cfg(target_os = "macos")]
+    assert!(
+        dirs.contains(&PathBuf::from("/opt/homebrew/bin"))
+            && dirs.contains(&PathBuf::from("/usr/local/bin"))
+    );
+    #[cfg(windows)]
+    assert!(dirs.contains(&PathBuf::from(env::var_os("APPDATA").unwrap()).join("npm")));
+    let cmd = custom.web(33920).await;
+    let args: Vec<_> = cmd.as_std().get_args().collect();
+    assert_eq!(
+        args,
+        [
+            "--yes",
+            "--package=@deepseek-ai/dsh@0.1.0-rc.7",
+            "dsh",
+            "web",
+            "--port",
+            "33920"
+        ]
+    );
+    assert_eq!(
+        cmd.as_std()
+            .get_envs()
+            .filter(|(k, _)| k.eq_ignore_ascii_case("DSH_HOME"))
+            .count(),
+        1
+    );
+}

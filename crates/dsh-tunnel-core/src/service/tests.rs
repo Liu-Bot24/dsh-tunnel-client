@@ -175,3 +175,47 @@ fn tray_local_owned_external_remote_empty_and_retries() {
     s.tunnels[0].state = "error";
     assert_eq!(model(&s)[3].children[0].children[0].label, "重试断开");
 }
+
+#[tokio::test]
+async fn active_connection_can_only_be_renamed_and_failed_disconnect_preserves_entry() {
+    let (dir, _, mut svc) = setup(35511);
+    let file = dir
+        .path()
+        .join(if cfg!(windows) { "ssh.cmd" } else { "ssh" });
+    let worker = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/worker.cjs");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::write(
+            &file,
+            format!(
+                "#!/bin/sh\nexec node '{}' legacy \"$@\"\n",
+                worker.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    #[cfg(windows)]
+    std::fs::write(
+        &file,
+        format!("@echo off\r\nnode \"{}\" legacy %*\r\n", worker.display()),
+    )
+    .unwrap();
+    Arc::get_mut(&mut svc.manager).unwrap().ssh.executable = file;
+    let port = http::next(35520).unwrap();
+    let mut v = json!({"name":"before","sshHost":"alias","id":"host","localPort":port});
+    svc.save(v.clone()).await.unwrap();
+    svc.start("host").await.unwrap();
+    v["name"] = json!("renamed");
+    svc.save(v.clone()).await.unwrap();
+    v["sshPort"] = json!(2222);
+    assert_eq!(svc.save(v).await.err(), Some(Error::Disconnect));
+    svc.manager.fail_stop.store(true, Ordering::SeqCst);
+    assert_eq!(svc.delete("host").await, Err(Error::SshStop));
+    assert_eq!(svc.find("host").unwrap().name, "renamed");
+    assert_eq!(svc.store.load().0.len(), 2);
+    svc.delete("host").await.unwrap();
+    assert_eq!(svc.store.load().0.len(), 1);
+    assert!(http::available(port));
+}

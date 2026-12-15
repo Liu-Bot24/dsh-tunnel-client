@@ -140,3 +140,35 @@ async fn isolated_update_stale_repair_and_uninstall_keep_order() {
     );
     assert_eq!(fs::read_dir(modules).unwrap().count(), 1);
 }
+
+#[tokio::test]
+async fn init_failure_and_versions_are_classified_without_replacing_newer_files() {
+    let root = tempfile::tempdir().unwrap();
+    let mut rt = runtime(root.path(), "unused");
+    rt.executable = root.path().join("not-installed");
+    let plugin = Plugin::new(&rt);
+    assert_eq!(
+        plugin.apply(Action::Install, false).await.unwrap_err(),
+        Error::Init
+    );
+    let profile = rt.layout.dsh_home.join("profiles/web");
+    store::json(
+        &profile.join("package.json"),
+        &json!({"dsh":{"profile":{"bundles":[NAME]}}}),
+    )
+    .unwrap();
+    for (version, state) in [
+        ("invalid", "outdated"),
+        ("0.1.13-beta.1", "outdated"),
+        ("0.1.13-rc.10", "outdated"),
+        ("0.1.13+build.2", "installed"),
+        ("0.2.0", "newer"),
+    ] {
+        store::json(
+            &profile.join("node_modules").join(NAME).join("package.json"),
+            &json!({"name":NAME,"version":version}),
+        )
+        .unwrap();
+        assert_eq!(plugin.inspect(false).unwrap().state, state)
+    }
+}
