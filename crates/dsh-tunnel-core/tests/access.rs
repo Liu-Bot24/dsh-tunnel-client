@@ -12,6 +12,10 @@ use tokio::{
     net::TcpListener,
 };
 const GOOD: &str = "synthetic-test-current-0001";
+const LOGIN: &str = r#"<!doctype html><html><head><title>Connect to this Host</title></head>
+<body><section id="auth-card"><form id="token-form" action="./" method="get">
+<input id="token" type="password" name="token"></form>
+<dsh-device-pairing></dsh-device-pairing></section></body></html>"#;
 struct Page {
     p: u16,
     count: Arc<AtomicUsize>,
@@ -37,6 +41,7 @@ impl Page {
                 let (status, body) = if location == "other" {
                     ("401 Unauthorized".into(), "other")
                 } else if req.contains(GOOD) {
+                    let location = if location == "html" { "./" } else { location };
                     (
                         format!(
                             "303 See Other\r\nLocation: {location}\r\nSet-Cookie: session=valid; HttpOnly"
@@ -48,6 +53,21 @@ impl Page {
                         && req.to_ascii_lowercase().contains("cookie: session=valid")
                 {
                     ("200 OK".into(), TITLE)
+                } else if matches!(location, "html" | "generic" | "wrong-type") {
+                    let content_type = if location == "wrong-type" {
+                        "text/plain"
+                    } else {
+                        "text/html"
+                    };
+                    let body = if location == "generic" {
+                        r#"<title>Connect to this Host</title><form id="token-form"></form>"#
+                    } else {
+                        LOGIN
+                    };
+                    (
+                        format!("401 Unauthorized\r\nContent-Type: {content_type}; charset=utf-8"),
+                        body,
+                    )
                 } else {
                     ("401 Unauthorized".into(), AUTH)
                 };
@@ -55,6 +75,31 @@ impl Page {
             }
         });
         Self { p, count }
+    }
+}
+#[tokio::test]
+async fn html_login_requires_dsh_markers_before_attempting_an_exchange() {
+    for kind in ["generic", "wrong-type", "html"] {
+        let s = Page::new(kind).await;
+        let url = format!("http://127.0.0.1:{}/", s.p);
+        if kind != "html" {
+            assert_eq!(http::probe(s.p).await, Probe::Occupied);
+            assert_eq!(http::ready(&url).await, None);
+            assert_eq!(
+                http::resolve(s.p, Some(s.url(GOOD)), async { panic!() }, true)
+                    .await
+                    .err(),
+                Some(Error::Unrelated)
+            );
+            assert_eq!(s.count.load(Ordering::SeqCst), 3);
+            continue;
+        }
+        assert_eq!(http::probe(s.p).await, Probe::Auth);
+        assert_eq!(http::ready(&url).await, Some(true));
+        let link = http::resolve(s.p, Some(s.url(GOOD)), async { panic!() }, true)
+            .await
+            .unwrap();
+        assert!(link.value().ends_with("#dsh_tunnel_preview=web"));
     }
 }
 #[tokio::test]

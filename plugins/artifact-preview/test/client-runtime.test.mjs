@@ -371,6 +371,25 @@ test('DSH 0.2 list contribution renders only unsupported formats without removed
   assert.equal(runtime.registration.component({ ...owner, turn: { data: { get: () => ({ produced: [{ seq: 1, path: 'demo.html' }] }) } } }), null)
 })
 
+test('DSH 0.3 native context menus survive both native-only and mixed deliveries', () => {
+  const trigger = path => ({ path })
+  const runtime = loadClient('http://127.0.0.1:13080/#dsh_tunnel_preview=web', {
+    modernDeliverables: true, nativeCapability: modernPreview(),
+    nativeMentions: (_owner, sessionId, getFileTriggerProps) => ({
+      resolve(path) {
+        assert.equal(sessionId, 'session')
+        return { title: path, contextMenuProps: getFileTriggerProps?.(path) }
+      },
+    }),
+  })
+  for (const paths of [['demo.html'], ['demo.html', 'image.avif']]) {
+    const produced = paths.map(path => ({ seq: 1, path }))
+    const owner = { seq: 2, turn: { data: { get: () => ({ produced }) } } }
+    const mentions = runtime.fileMentions.forClosing(owner, 'session', trigger)
+    for (const path of paths) assert.deepEqual(mentions.resolve(path).contextMenuProps, trigger(path))
+  }
+})
+
 test('mixed DSH 0.2 mentions retain upstream aliases, ambiguity refusal and native errors', () => {
   const runtime = loadClient('http://127.0.0.1:13080/#dsh_tunnel_preview=web', {
     modernDeliverables: true, nativeCapability: modernPreview(),

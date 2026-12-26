@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use dsh_tunnel_core::{
     Error, Result,
-    endpoint::{Endpoint, LOCAL},
+    endpoint::Endpoint,
     http::{self, Probe, TITLE},
     launch::{DEFAULT, Layout, Runtime, infer},
     manager::{Event, LocalState, Manager},
@@ -419,7 +419,7 @@ async fn prop_bug_07_still_responding_port_never_reports_stopped() {
             .and_then(|s| s.trim().parse().ok());
         assert_eq!(mgr.local().state, "running");
 
-        let res = mgr.stop(LOCAL).await;
+        let res = mgr.stop(dsh_tunnel_core::endpoint::LOCAL).await;
         assert_eq!(
             res,
             Err(Error::Stop),

@@ -46,7 +46,29 @@ impl Page {
         self.code == 200 && self.body.contains(TITLE)
     }
     fn auth(&self) -> bool {
-        self.code == 401 && self.body.contains(AUTH)
+        if self.code != 401 {
+            return false;
+        }
+        // DSH 0.3 serves an HTML login page instead of the old text challenge.
+        // Check the pairing element and token form before using a saved link.
+        self.body.contains(AUTH)
+            || (self
+                .headers
+                .get(header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|value| {
+                    value
+                        .split(';')
+                        .next()
+                        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("text/html"))
+                })
+                && self.body.contains("<dsh-device-pairing>")
+                && self
+                    .body
+                    .contains(r#"<form id="token-form" action="./" method="get""#)
+                && self
+                    .body
+                    .contains(r#"<input id="token" type="password" name="token""#))
     }
 }
 fn classify(e: reqwest::Error) -> Probe {

@@ -4,6 +4,25 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createArtifactPreviewRpcHandler } from '../src/host-rpc.mjs'
+import { apply } from '../index.js'
+
+test('preview registration requires an authenticated owner before resolving a session', async () => {
+  let handler
+  let reads = 0
+  apply({
+    connection: { rpc: { handle(_channel, callback) { handler = callback } } },
+    sessions: { get() { reads++ } },
+    sessionPersistence: { list: async () => [] },
+    effect() {},
+  })
+  const read = peer => handler('read', { sessionId: 'demo', producedPath: 'demo.html' }, new AbortController().signal, peer)
+  for (const peer of [undefined, {}, { principal: { kind: 'guest' } }]) {
+    assert.equal((await read(peer)).error.code, 'forbidden')
+  }
+  assert.equal(reads, 0)
+  await read({ principal: { kind: 'owner' } })
+  assert.equal(reads, 1)
+})
 
 async function fixture(run) {
   const root = await mkdtemp(path.join(tmpdir(), 'dsh-artifact-rpc-'))

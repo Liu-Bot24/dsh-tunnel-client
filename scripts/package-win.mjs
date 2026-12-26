@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { releaseEnv } from './release-env.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const { version } = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'))
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Build on Windows x64')
@@ -10,7 +11,7 @@ const release = path.join(root, 'target', target, 'release')
 const dist = path.join(root, 'dist')
 await fs.mkdir(dist, {recursive:true})
 function cargo(...args) {
-  const result = spawnSync('cargo', args, {cwd:path.join(root,'crates/dsh-tunnel-app'), stdio:'inherit'})
+  const result = spawnSync('cargo', args, {cwd:path.join(root,'crates/dsh-tunnel-app'), env:releaseEnv(root), stdio:'inherit'})
   if (result.status !== 0) throw new Error('Windows build failed')
 }
 cargo('tauri','build','--target',target,'--bundles','nsis')

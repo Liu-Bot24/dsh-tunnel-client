@@ -1,4 +1,5 @@
 resources/dsh-runner/*.cmd text eol=crlf
 resources/plugin-tools/*.cmd text eol=crlf
+plugins/artifact-preview/client.js text eol=lf
 
 crates/dsh-tunnel-core/tests/fixtures/*.json text eol=lf

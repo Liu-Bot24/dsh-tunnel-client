@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { releaseEnv } from './release-env.mjs'
 
 const projectDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const packageJson = JSON.parse(await fs.readFile(path.join(projectDirectory, 'package.json'), 'utf8'))
@@ -187,6 +188,7 @@ function run(command, args, cwd = projectDirectory) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd,
+      env: command === 'cargo' ? releaseEnv(projectDirectory) : process.env,
       stdio: 'inherit',
       shell: false,
     })

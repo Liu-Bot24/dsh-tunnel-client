@@ -4,7 +4,7 @@
 
 这是 DSH Tunnel 主项目内的配套组件，源码位于 `plugins/artifact-preview`；它不作为独立产品使用。
 
-插件复用 DSH 原有的“产物”文件行和收尾回复中的产物文件提及，不增加按钮或面板。仅由 DSH Tunnel 标记的远程页面会启用预览接管；直接使用本机 DSH 时，界面和打开行为保持不变。
+插件复用 DSH 原有的“产物”文件行和收尾回复中的产物文件提及。缺少原生预览能力时会显示兼容预览按钮。仅由 DSH Tunnel 标记的远程页面会启用预览接管；直接使用本机 DSH 时，界面和打开行为保持不变。
 
 [English](README.en.md)
 
@@ -15,7 +15,7 @@
 优先使用 DSH Tunnel 客户端“设置 → 远程产物预览插件”中的安装入口。需要安装到另一台设备时，从 DSH Tunnel Release 下载插件包，在运行目标 DSH 的设备上执行：
 
 ```bash
-dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.13.tgz
+dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.14.tgz
 ```
 
 重启 DSH 后生效。卸载时运行：
@@ -35,7 +35,7 @@ dsh plugin --profile web remove dsh-plugin-artifact-preview
 
 ## 开发
 
-需要 Node.js 22.19.0 或更高版本。本版本面向 DeepSeek Harness `0.2.1-rc.2` / `0.2.2-rc.5`，不适用于仍依赖旧版 Web 服务接口的 DSH 0.1。在本目录中运行：
+支持 DSH Web `0.2.1-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.4` 和 `0.3.0-rc.5`。这两个 0.3 版本要求 Node.js `^24.22.3 || >=26.13.1`。在本目录中运行：
 
 ```bash
 npm run build

@@ -4,7 +4,7 @@ Safely preview HTML, HTM, SVG, PNG, JPG, JPEG, WebP, GIF, and AVIF files produce
 
 This is a companion component maintained inside the DSH Tunnel repository under `plugins/artifact-preview`; it is not a standalone product.
 
-The plugin reuses DSH's existing Produced row and artifact mentions in the closing response, adding no button or panel. Preview interception is enabled only on remote pages marked by DSH Tunnel. Direct local DSH use keeps the stock UI and open behavior.
+The plugin reuses DSH's existing Produced row and artifact mentions in the closing response. A compatibility button appears for formats without native support. Preview interception is enabled only on remote pages marked by DSH Tunnel. Direct local DSH use keeps the stock UI and open behavior.
 
 [简体中文](README.md)
 
@@ -15,7 +15,7 @@ When DSH provides native document preview for a file type, use its right sidebar
 Prefer the install action under **DSH Tunnel → Settings → Remote Artifact Preview Plugin**. To install it on another device, download the plugin package from the DSH Tunnel Release and run this command on the device that hosts the target DSH instance:
 
 ```bash
-dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.13.tgz
+dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.14.tgz
 ```
 
 Restart DSH after installation. To uninstall:
@@ -35,7 +35,7 @@ dsh plugin --profile web remove dsh-plugin-artifact-preview
 
 ## Development
 
-Node.js 22.19.0 or newer is required. This version targets DeepSeek Harness `0.2.1-rc.2` / `0.2.2-rc.5`; it does not target DSH 0.1 with its older Web service contract. Run these commands in this directory:
+Supported DSH Web versions are `0.2.1-rc.2`, `0.2.2-rc.5`, `0.3.0-rc.4` and `0.3.0-rc.5`. For the two 0.3 releases use Node.js `^24.22.3 || >=26.13.1`. Run these commands in this directory:
 
 ```bash
 npm run build

@@ -323,9 +323,9 @@ function apply(ctx) {
   }, TunnelProducedFiles))
 
   const nativeForClosing = fileMentions.forClosing.bind(fileMentions)
-  const remoteForClosing = (owner, sessionId) => {
+  const remoteForClosing = (owner, sessionId, ...args) => {
     const paths = selectFallback(owner)
-    if (paths === null) return nativeForClosing(owner, sessionId)
+    if (paths === null) return nativeForClosing(owner, sessionId, ...args)
     const openFile = producedPath => {
       if (useNative(producedPath)) owner.openFile(producedPath)
       else openProducedPath(producedPath, owner.openFile, sessionId ?? sessionIdsByTurn.get(owner.turn))
@@ -333,7 +333,7 @@ function apply(ctx) {
     const fallback = mentionResolver(paths, openFile)
     // Preserve upstream aliases (including mutation argumentPath), labels and
     // ambiguity checks. Only change how a confirmed unsupported file opens.
-    const native = nativeForClosing({ ...owner, openFile }, sessionId)
+    const native = nativeForClosing({ ...owner, openFile }, sessionId, ...args)
     return { resolve(value) {
       const match = native?.resolve(value)
       if (match) return paths.includes(match.title) && !useNative(match.title)
