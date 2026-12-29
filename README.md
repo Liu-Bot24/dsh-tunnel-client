@@ -4,7 +4,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/badge/version-1.0.1-68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
+![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/badge/version-1.0.2-68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
 
 用于启动本机 DeepSeek Harness（DSH），并通过系统 OpenSSH 安全连接远程 DSH 的桌面工具。
 
@@ -49,7 +49,7 @@ DSH Tunnel 可以启动本机 DSH，也可以为远程 DSH 建立本地 SSH 隧�
 
 ## 安装
 
-升级前请从菜单栏或系统托盘退出旧版。1.0.1 沿用原来的主机列表、主题、启动命令和应用专用 SSH 密钥。Windows 安装程序会尝试移除当前用户安装的旧版并保留用户数据。使用便携版时请自行退出旧版。
+升级前请从菜单栏或系统托盘退出旧版。1.0.2 沿用原来的主机列表、主题、启动命令和应用专用 SSH 密钥。Windows 安装程序会尝试移除当前用户安装的旧版并保留用户数据。使用便携版时请自行退出旧版。
 
 ### macOS
 
@@ -77,9 +77,9 @@ shasum -a 256 -c DSH.Tunnel-<版本>-macos-arm64.dmg.sha256
 
 ## 远程产物预览插件
 
-客户端 1.0.1 随附插件 0.1.14。若移动或升级应用后显示“插件配置不完整”，请先停止本机 DSH，再到设置中点击“重新安装”。插件包将保存在 `~/.dsh-tunnel/packages/`。
+客户端 1.0.2 随附插件 0.1.15。若移动或升级应用后显示“插件配置不完整”，请先停止本机 DSH，再到设置中点击“重新安装”。插件包将保存在 `~/.dsh-tunnel/packages/`。
 
-支持 DSH Web `0.2.1-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.4` 和 `0.3.0-rc.5`。这两个 0.3 版本要求 Node.js `^24.22.3 || >=26.13.1`。请在每台运行 Web 的设备上更新预览插件，升级客户端不会自动更新远程主机。
+支持 DSH Web `0.2.1-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.4`、`0.3.0-rc.5` 和 `0.4.0-rc.1`。上述 0.3 和 0.4 版本要求 Node.js `^24.22.3 || >=26.13.1`。请在每台运行 Web 的设备上更新预览插件，升级客户端不会自动更新远程主机。
 
 DSH Artifact Preview 是 DSH Tunnel 的配套插件，不是独立应用。DSH Tunnel 负责建立 SSH 隧道并标记远程 WebUI，插件安装在实际运行 DSH 的设备上，负责安全读取会话生成的 HTML、HTM、SVG、PNG、JPG、JPEG、WebP、GIF 和 AVIF 产物。点击远程会话底部的“产物”文件名，或收尾回复中由 DSH 识别出的同一产物文件名，都会在当前操作设备的浏览器中打开预览。
 
@@ -103,7 +103,7 @@ DSH Artifact Preview 是 DSH Tunnel 的配套插件，不是独立应用。DSH T
 2. 在目标设备上使用下载的文件名执行，例如：
 
 ```bash
-dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.14.tgz
+dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.15.tgz
 ```
 
 3. 重启该设备上的 DSH。

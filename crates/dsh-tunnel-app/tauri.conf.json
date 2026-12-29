@@ -1,6 +1,6 @@
 {
   "productName": "DSH Tunnel",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "identifier": "app.dshtunnel.client",
   "mainBinaryName": "DSH Tunnel",
   "build": {

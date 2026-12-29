@@ -37,6 +37,6 @@ test('release names and embedded plugin follow their own manifests', () => {
   assert.match(code, /'--features','portable'/)
   assert.match(read('crates/dsh-tunnel-core/build.rs'), /plugins\/artifact-preview/)
   assert.match(read('crates/dsh-tunnel-core/src/plugin.rs'), /include_bytes!\(env!\("PLUGIN_ARCHIVE"\)\)/)
-  assert.equal(JSON.parse(read('plugins/artifact-preview/package.json')).version, '0.1.14')
-  assert.equal(app.version, '1.0.1')
+  assert.equal(JSON.parse(read('plugins/artifact-preview/package.json')).version, '0.1.15')
+  assert.equal(app.version, '1.0.2')
 })

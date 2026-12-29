@@ -4,7 +4,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/badge/version-1.0.1-68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
+![Stars](https://img.shields.io/github/stars/Liu-Bot24/dsh-tunnel-client?style=flat&label=Stars) ![Forks](https://img.shields.io/github/forks/Liu-Bot24/dsh-tunnel-client?style=flat&label=Forks) ![Views 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/views14d.svg?v=4) ![Clones 14d](https://github-stats.liu-qi.cn/api/badge/Liu-Bot24/dsh-tunnel-client/clones14d.svg?v=4) ![Version](https://img.shields.io/badge/version-1.0.2-68ded5) ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-173746?logo=apple&logoColor=white) ![Windows](https://img.shields.io/badge/Windows-x64-1554d1?logo=windows11&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-b54b3b)
 
 A desktop utility for launching DeepSeek Harness (DSH) locally and securely connecting to remote DSH instances through the system OpenSSH client.
 
@@ -49,7 +49,7 @@ DSH Tunnel can launch a local DSH instance, create local SSH tunnels to remote D
 
 ## Installation
 
-Quit the old app from the menu bar or system tray before upgrading. Version 1.0.1 reuses your hosts, theme, launch command and application SSH key. The Windows installer attempts to remove the previous per-user installation while keeping your data. When using the portable edition, quit the old app yourself.
+Quit the old app from the menu bar or system tray before upgrading. Version 1.0.2 reuses your hosts, theme, launch command and application SSH key. The Windows installer attempts to remove the previous per-user installation while keeping your data. When using the portable edition, quit the old app yourself.
 
 ### macOS
 
@@ -77,9 +77,9 @@ The current Windows package is not signed with a trusted code-signing certificat
 
 ## Remote Artifact Preview Plugin
 
-Client 1.0.1 includes plugin 0.1.14. If Settings reports an incomplete plugin configuration after you move or upgrade the app, stop local DSH and choose **Reinstall**. The package is kept in `~/.dsh-tunnel/packages/`.
+Client 1.0.2 includes plugin 0.1.15. If Settings reports an incomplete plugin configuration after you move or upgrade the app, stop local DSH and choose **Reinstall**. The package is kept in `~/.dsh-tunnel/packages/`.
 
-Supported DSH Web versions are `0.2.1-rc.2`, `0.2.2-rc.5`, `0.3.0-rc.4` and `0.3.0-rc.5`. For the two 0.3 releases use Node.js `^24.22.3 || >=26.13.1`. Update the preview plugin on each Web host. Upgrading the launcher alone does not update plugins on remote machines.
+Supported DSH Web versions are `0.2.1-rc.2`, `0.2.2-rc.5`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-rc.1`. For these 0.3 and 0.4 releases use Node.js `^24.22.3 || >=26.13.1`. Update the preview plugin on each Web host. Upgrading the launcher alone does not update plugins on remote machines.
 
 DSH Artifact Preview is a companion plugin for DSH Tunnel, not a standalone application. DSH Tunnel creates the SSH tunnel and marks the remote WebUI, while the plugin runs on the device that actually hosts DSH and safely reads generated HTML, HTM, SVG, PNG, JPG, JPEG, WebP, GIF, and AVIF artifacts. Clicking a file in the remote session's Produced row, or the same artifact name when DSH recognizes it in the closing response, opens the preview in the browser on the device you are currently using.
 
@@ -103,7 +103,7 @@ To install it on another device, preferably open DSH Tunnel on that device and c
 2. On the target device, use the downloaded filename, for example:
 
 ```bash
-dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.14.tgz
+dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.15.tgz
 ```
 
 3. Restart DSH on that device.

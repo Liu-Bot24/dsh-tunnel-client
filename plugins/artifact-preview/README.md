@@ -15,7 +15,7 @@
 优先使用 DSH Tunnel 客户端“设置 → 远程产物预览插件”中的安装入口。需要安装到另一台设备时，从 DSH Tunnel Release 下载插件包，在运行目标 DSH 的设备上执行：
 
 ```bash
-dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.14.tgz
+dsh plugin --profile web add ./dsh-plugin-artifact-preview-0.1.15.tgz
 ```
 
 重启 DSH 后生效。卸载时运行：
@@ -35,7 +35,7 @@ dsh plugin --profile web remove dsh-plugin-artifact-preview
 
 ## 开发
 
-支持 DSH Web `0.2.1-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.4` 和 `0.3.0-rc.5`。这两个 0.3 版本要求 Node.js `^24.22.3 || >=26.13.1`。在本目录中运行：
+支持 DSH Web `0.2.1-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.4`、`0.3.0-rc.5` 和 `0.4.0-rc.1`。上述 0.3 和 0.4 版本要求 Node.js `^24.22.3 || >=26.13.1`。在本目录中运行：
 
 ```bash
 npm run build

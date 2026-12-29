@@ -44,7 +44,7 @@ async fn init_selected_cli_stable_path_and_busy_guards() {
     );
     let a = p.apply(Action::Install, false).await.unwrap();
     assert_eq!(a.state, "installed");
-    assert_eq!(a.bundled_version, "0.1.14");
+    assert_eq!(a.bundled_version, "0.1.15");
     let file = p.package().unwrap();
     assert!(file.starts_with(d.path().join(".dsh-tunnel/packages")));
     assert_eq!(fs::read(&file).unwrap(), PACKAGE);
@@ -82,7 +82,7 @@ async fn isolated_update_stale_repair_and_uninstall_keep_order() {
     store::json(&path, &original).unwrap();
     store::json(
         &target.join("package.json"),
-        &json!({"name":NAME,"version":"0.1.13"}),
+        &json!({"name":NAME,"version":"0.1.14"}),
     )
     .unwrap();
     store::json(&modules.join("another/keep"), &json!(1)).unwrap();
@@ -159,9 +159,9 @@ async fn init_failure_and_versions_are_classified_without_replacing_newer_files(
     .unwrap();
     for (version, state) in [
         ("invalid", "outdated"),
-        ("0.1.14-beta.1", "outdated"),
-        ("0.1.14-rc.10", "outdated"),
-        ("0.1.14+build.2", "installed"),
+        ("0.1.15-beta.1", "outdated"),
+        ("0.1.15-rc.10", "outdated"),
+        ("0.1.15+build.2", "installed"),
         ("0.2.0", "newer"),
     ] {
         store::json(
